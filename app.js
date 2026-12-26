@@ -144,6 +144,7 @@ window.terapkanPengaturanLayar = function() {
     }
     
     const setNama = document.getElementById('set-nama-toko'); if(setNama) setNama.value = globalSettings.namaToko || ""; 
+    updateNavStoreSubtitle(globalSettings.namaToko);
     const setAlamat = document.getElementById('set-alamat-toko'); if(setAlamat) setAlamat.value = globalSettings.alamatToko || "";
     const setFooter = document.getElementById('set-footer-toko'); if(setFooter) setFooter.value = globalSettings.footerStruk || ""; 
     const setPin = document.getElementById('set-pin'); if(setPin) setPin.value = globalSettings.pinAdmin || "123456";
@@ -1808,6 +1809,7 @@ document.getElementById('settings-form')?.addEventListener('submit', async (e) =
     };
     try {
         await setDoc(doc(db, "pengaturan", "global"), newData, { merge: true });
+        updateNavStoreSubtitle(newData.namaToko);
         alert("Pembaruan Sistem Berhasil Diterapkan!");
     } catch (err) {
         alert("Gagal menyimpan pengaturan: " + err.message); console.error(err);
@@ -1815,3 +1817,15 @@ document.getElementById('settings-form')?.addEventListener('submit', async (e) =
         btn.textContent = origText; btn.disabled = false;
     }
 });
+
+function updateNavStoreSubtitle(namaToko) {
+    const nama = (namaToko || '').trim() || 'POS PRO';
+    const sub = document.getElementById('nav-store-subtitle');
+    if (sub) sub.textContent = nama;
+    document.title = `${nama} - POSPRO`;
+    localStorage.setItem('pos_cached_store_name', nama);
+}
+
+// Tampilkan langsung nama toko dari cache saat halaman pertama dibuka
+const cachedStore = localStorage.getItem('pos_cached_store_name');
+if (cachedStore) updateNavStoreSubtitle(cachedStore);
