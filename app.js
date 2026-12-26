@@ -1294,18 +1294,25 @@ window.reprintTrx = async (id) => {
 function updateShiftUI(isActive) { 
     const w = document.getElementById('shift-status-widget'); 
     if (!w) return; 
-    
+
+    document.getElementById('kasir-core-content')?.classList.remove('opacity-40', 'pointer-events-none');
+
+    const lockTargets = [
+        document.getElementById('kasir-search')?.closest('.bg-dark-6'),
+        document.getElementById('kasir-categories'),
+        document.getElementById('kasir-katalog'),
+        document.getElementById('kasir-cart-content')
+    ];
+
     if (isActive) { 
         const namaKasirAman = (auth.currentUser?.email || 'kasir@toko.com').split('@')[0].toUpperCase();
         w.className = "bg-green-900/20 border border-green-800/50 p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors duration-300 xl:max-w-[24rem] w-full shadow-sm"; 
         w.innerHTML = `<div class="text-sm text-green-400"><p class="font-bold flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500 animate-pulse inline-block"></span> Aktif: ${escapeHTML(namaKasirAman)}</p><p class="text-green-500/80 mt-1 text-[10px] font-medium">Laci: ${toRupiah((activeShiftSession.modalAwal||0) + (activeShiftSession.totalTunai||0))} | Omset: ${toRupiah(activeShiftSession.totalPenjualan || 0)}</p></div><button onclick="window.triggerTutupShift()" class="px-4 py-2 text-xs font-bold text-gray-100 bg-dark-5 hover:bg-red-500 hover:text-white transition-all rounded-lg border border-dark-4 hover:border-red-600 shadow shrink-0">Tutup 🔒</button>`; 
-        document.getElementById('kasir-core-content')?.classList.remove('opacity-40', 'pointer-events-none'); 
-        document.getElementById('kasir-cart-content')?.classList.remove('opacity-40', 'pointer-events-none'); 
+        lockTargets.forEach(el => el?.classList.remove('opacity-40', 'pointer-events-none'));
     } else { 
         w.className = "bg-dark-8 border border-dark-4 p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors duration-300 xl:max-w-[24rem] w-full shadow-sm"; 
         w.innerHTML = `<div class="text-sm text-dark-0"><p class="font-bold flex items-center gap-2">🔒 Sesi Ditutup</p><p class="text-dark-2 mt-0.5 text-[10px]">Buka shift untuk transaksi.</p></div><button onclick="window.triggerBukaShift()" class="px-4 py-2 text-xs font-bold text-white bg-mantine-blue hover:bg-mantine-hover rounded-lg shadow-md shadow-mantine-blue/20 transition-all shrink-0">Buka Sesi 🔑</button>`; 
-        document.getElementById('kasir-core-content')?.classList.add('opacity-40', 'pointer-events-none'); 
-        document.getElementById('kasir-cart-content')?.classList.add('opacity-40', 'pointer-events-none'); 
+        lockTargets.forEach(el => el?.classList.add('opacity-40', 'pointer-events-none'));
     } 
 }
 
@@ -1399,30 +1406,53 @@ function applyRoleAccess() {
 
 function checkActiveShift(uid) {
     if (unsubscribeActiveShift) { unsubscribeActiveShift(); unsubscribeActiveShift = null; }
-    unsubscribeActiveShift = onSnapshot(query(shiftsRef, where("userId", "==", uid), where("status", "==", "buka"), limit(1)), (snapshot) => {
-        if (!snapshot.empty) {
-            snapshot.forEach(doc => { activeShiftSession = { id: doc.id, ...doc.data() }; });
-            localStorage.setItem("pos_cached_shift", JSON.stringify(activeShiftSession));
-            updateShiftUI(true);
-        } else if(navigator.onLine) {
-            activeShiftSession = null;
-            localStorage.removeItem("pos_cached_shift");
-            updateShiftUI(false);
+
+    // Hindari memakai cache shift milik akun kasir lain
+    if (activeShiftSession && activeShiftSession.userId !== uid) {
+        activeShiftSession = null;
+        localStorage.removeItem("pos_cached_shift");
+    }
+
+    // Render status awal agar tidak macet di "Memuat status shift..."
+    updateShiftUI(Boolean(activeShiftSession && activeShiftSession.status === "buka"));
+
+    unsubscribeActiveShift = onSnapshot(
+        query(shiftsRef, where("userId", "==", uid), where("status", "==", "buka"), limit(1)),
+        (snapshot) => {
+            if (!snapshot.empty) {
+                snapshot.forEach(doc => { activeShiftSession = { id: doc.id, ...doc.data() }; });
+                localStorage.setItem("pos_cached_shift", JSON.stringify(activeShiftSession));
+                updateShiftUI(true);
+            } else if (navigator.onLine) {
+                activeShiftSession = null;
+                localStorage.removeItem("pos_cached_shift");
+                updateShiftUI(false);
+            }
+        },
+        (error) => {
+            console.warn("Shift Listener terputus", error);
+            updateShiftUI(Boolean(activeShiftSession));
         }
-    }, (error) => { console.warn("Shift Listener terputus", error); });
+    );
 }
 
 window.triggerBukaShift = () => {
     document.getElementById('shift-modal-title').textContent = "Buka Shift Kasir";
     document.getElementById('shift-input-label').textContent = "Uang Modal Fisik di Laci (Rp)";
-    document.getElementById('btn-close-shift-modal')?.classList.add('hidden');
+    const btnClose = document.getElementById('btn-close-shift-modal');
+    if (btnClose) {
+        btnClose.classList.remove('hidden');
+        btnClose.onclick = () => document.getElementById('shift-modal')?.classList.add('hidden');
+    }
     document.getElementById('btn-shift-submit').textContent = "Buka Sesi";
-    const form = document.getElementById('shift-form'); if(!form) return;
+    const form = document.getElementById('shift-form');
+    if (!form) return;
+    form.reset();
     form.onsubmit = async (e) => {
         e.preventDefault();
         if (!navigator.onLine) return alert("Peringatan: Koneksi internet dibutuhkan.");
         const btnSubmit = document.getElementById('btn-shift-submit');
-        if(btnSubmit) { btnSubmit.disabled = true; btnSubmit.textContent = "Menyimpan..."; }
+        if (btnSubmit) { btnSubmit.disabled = true; btnSubmit.textContent = "Menyimpan..."; }
         try {
             const val = Math.round(Math.max(0, parseInputRibuan(document.getElementById('shift-cash-input')?.value)));
             const namaKasirAman = (auth.currentUser?.email || 'kasir@toko.com').split('@')[0];
@@ -1432,10 +1462,16 @@ window.triggerBukaShift = () => {
             await logActivity("SHIFT_BUKA", `Modal ${toRupiah(val)}`);
             document.getElementById('shift-modal')?.classList.add('hidden');
             updateShiftUI(true);
-        } catch(e) { alert("Error: " + e.message); console.error(e); }
-        finally { if(btnSubmit) { btnSubmit.disabled = false; btnSubmit.textContent = "Buka Sesi"; } form.reset(); }
+        } catch (err) {
+            alert("Error: " + err.message);
+            console.error(err);
+        } finally {
+            if (btnSubmit) { btnSubmit.disabled = false; btnSubmit.textContent = "Buka Sesi"; }
+            form.reset();
+        }
     };
     document.getElementById('shift-modal')?.classList.remove('hidden');
+    setTimeout(() => document.getElementById('shift-cash-input')?.focus(), 100);
 };
 
 window.triggerTutupShift = () => {
