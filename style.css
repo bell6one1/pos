@@ -1,70 +1,154 @@
-@media print {
-    body * { visibility: hidden; }
-    #print-area, #print-area * { visibility: visible; }
-    #print-area { 
-        position: absolute; left: 0; top: 0; width: 100%; max-width: 300px; 
-        padding: 10px; font-family: monospace; background: white !important; color: black !important; 
-    }
+/* ===== TEMA CERAH (LIGHT BLUE ENTERPRISE - KONTRAS TINGGI) ===== */
+body, .bg-dark-7 {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
 }
 
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-* { 
-    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease; 
-    -webkit-tap-highlight-color: transparent;
+/* Permukaan Kartu, Panel, Modal & Drawer Kasir */
+.bg-dark-6 {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+.bg-dark-8 {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+}
+.bg-dark-5 {
+    background-color: #e2e8f0 !important;
+    color: #1e293b !important;
+}
+.hover\:bg-dark-4:hover,
+.hover\:bg-dark-5:hover,
+.hover\:bg-dark-6:hover {
+    background-color: #cbd5e1 !important;
 }
 
-button, a, input, select {
-    touch-action: manipulation;
+/* Navbar Atas, Navigasi Bawah Mobile & Backdrop Modal */
+nav, [class*="bg-dark-7/"] {
+    background-color: rgba(255, 255, 255, 0.94) !important;
+    border-color: #cbd5e1 !important;
+}
+#mobile-bottom-nav, [class*="bg-dark-8/"] {
+    background-color: rgba(248, 250, 252, 0.96) !important;
+    border-color: #cbd5e1 !important;
+}
+[class*="bg-dark-9/"] {
+    background-color: rgba(15, 23, 42, 0.55) !important;
 }
 
-/* Modifikasi input tanggal untuk Dark Mode */
-input[type="date"]::-webkit-calendar-picker-indicator { 
-    filter: invert(1); opacity: 0.6; 
-}
-
-/* GARANSI ANTI MACET UNTUK PERPINDAHAN TAB */
-.hidden { display: none !important; }
-
-/* Utilitas visibilitas Desktop vs Mobile yang aman terhadap .hidden !important */
+/* Bayangan lebih halus untuk Slide-Up Drawer Keranjang di mode cerah */
 @media (max-width: 767px) {
-    .desktop-only { display: none !important; }
-
-    /* Cegah auto-zoom pada browser smartphone (iOS/Safari) saat fokus ke input */
-    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-    select,
-    textarea {
-        font-size: 16px !important;
-    }
-
-    /* Keranjang Kasir berubah menjadi Slide-Up Drawer di Smartphone */
     #kasir-cart-content {
-        position: fixed !important;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        top: 2.25rem;
-        height: auto !important;
-        max-height: calc(100dvh - 2.25rem);
-        z-index: 70;
-        border-radius: 1.25rem 1.25rem 0 0 !important;
-        border-bottom: none !important;
-        transform: translateY(105%);
-        transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1) !important;
-        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.55);
-    }
-
-    #kasir-cart-content.mobile-cart-open {
-        transform: translateY(0);
+        box-shadow: 0 -10px 35px rgba(15, 23, 42, 0.18) !important;
     }
 }
 
-@media (min-width: 768px) {
-    .mobile-only { display: none !important; }
+/* Garis Pembatas / Border */
+.border-dark-4, .border-dark-5 {
+    border-color: #cbd5e1 !important;
+}
+.divide-dark-5 > :not([hidden]) ~ :not([hidden]) {
+    border-color: #e2e8f0 !important;
 }
 
-/* Safe area untuk layar penuh smartphone (iPhone notch / gesture bar) */
-.pb-safe {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+/* ===== PENYESUAIAN WARNA TEKS AGAR TAJAM & MUDAH DIBACA ===== */
+.text-gray-100, .text-gray-200, .text-dark-0 {
+    color: #0f172a !important;
+}
+.text-gray-300, .text-dark-1 {
+    color: #334155 !important;
+}
+.text-gray-400, .text-dark-2, .text-dark-3 {
+    color: #475569 !important;
+}
+.hover\:text-gray-100:hover,
+.hover\:text-gray-200:hover {
+    color: #0f172a !important;
+}
+
+/* Teks putih pada kartu/tombol abu-abu diubah menjadi gelap */
+:where(.bg-dark-5, .bg-dark-6, .bg-dark-7, .bg-dark-8) .text-white,
+.bg-dark-5.text-white {
+    color: #0f172a !important;
+}
+
+/* Logo P & Tombol berwarna solid tetap menggunakan teks putih bersih */
+.bg-mantine-blue, .bg-mantine-blue.text-white, .bg-mantine-blue *,
+.bg-blue-600, .bg-blue-600.text-white, .bg-blue-600 *,
+.bg-green-700, .bg-green-700.text-white, .bg-green-700 *,
+.bg-green-600, .bg-green-600.text-white, .bg-green-600 *,
+.bg-emerald-700, .bg-emerald-700.text-white, .bg-emerald-700 *,
+.bg-emerald-600, .bg-emerald-600.text-white, .bg-emerald-600 *,
+.bg-amber-600, .bg-amber-600.text-white, .bg-amber-600 *,
+.bg-pink-600, .bg-pink-600.text-white, .bg-pink-600 *,
+.bg-red-600, .bg-red-600.text-white, .bg-red-600 *,
+#hold-count-badge, #cart-total-qty-badge {
+    color: #ffffff !important;
+}
+
+/* Warna Aksen (POSPRO, Laba, Kasbon, Diskon, Peringatan) agar kontras di latar putih */
+.text-mantine-blue, .text-blue-400 { color: #1971c2 !important; }
+.text-green-400, .text-green-500 { color: #15803d !important; }
+.text-red-400 { color: #dc2626 !important; }
+.text-amber-500, .text-amber-400, .text-yellow-400 { color: #b45309 !important; }
+.text-pink-400, .text-pink-500 { color: #be185d !important; }
+.text-emerald-500, .text-emerald-400 { color: #047857 !important; }
+
+/* Tombol Aksen Semi-Transparan (Keluar, Hold Bill, Klaim Voucher) */
+[class*="bg-red-950/"] {
+    background-color: #fef2f2 !important;
+    border-color: #fecaca !important;
+    color: #dc2626 !important;
+}
+[class*="bg-red-950/"]:hover {
+    background-color: #fee2e2 !important;
+}
+[class*="bg-amber-900/"] {
+    background-color: #fffbeb !important;
+    border-color: #fde68a !important;
+    color: #b45309 !important;
+}
+[class*="bg-amber-900/"]:hover {
+    background-color: #fef3c7 !important;
+}
+[class*="bg-pink-900/"] {
+    background-color: #fdf2f8 !important;
+    border-color: #fbcfe8 !important;
+    color: #be185d !important;
+}
+[class*="bg-pink-900/"]:hover {
+    background-color: #fce7f3 !important;
+}
+
+/* Input, Select, File Picker & Ikon Kalender (mengganti filter invert dari Dark Mode) */
+input, select, textarea {
+    color: #0f172a !important;
+}
+input::placeholder, textarea::placeholder {
+    color: #64748b !important;
+    opacity: 1 !important;
+}
+input[type="file"]::file-selector-button {
+    background-color: #e2e8f0 !important;
+    color: #0f172a !important;
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: none !important;
+    opacity: 0.75;
+}
+
+/* Header & Isi Tabel */
+thead tr {
+    background-color: #e2e8f0 !important;
+    color: #334155 !important;
+}
+tbody td {
+    color: #1e293b !important;
+}
+
+/* Tombol Checkout saat nonaktif (disabled) */
+#btn-checkout:disabled {
+    background-color: #e2e8f0 !important;
+    color: #64748b !important;
 }
