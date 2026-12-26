@@ -12,6 +12,11 @@
 
 * { 
     transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease; 
+    -webkit-tap-highlight-color: transparent;
+}
+
+button, a, input, select {
+    touch-action: manipulation;
 }
 
 /* Modifikasi input tanggal untuk Dark Mode */
@@ -21,3 +26,45 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 /* GARANSI ANTI MACET UNTUK PERPINDAHAN TAB */
 .hidden { display: none !important; }
+
+/* Utilitas visibilitas Desktop vs Mobile yang aman terhadap .hidden !important */
+@media (max-width: 767px) {
+    .desktop-only { display: none !important; }
+
+    /* Cegah auto-zoom pada browser smartphone (iOS/Safari) saat fokus ke input */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+
+    /* Keranjang Kasir berubah menjadi Slide-Up Drawer di Smartphone */
+    #kasir-cart-content {
+        position: fixed !important;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        top: 2.25rem;
+        height: auto !important;
+        max-height: calc(100dvh - 2.25rem);
+        z-index: 70;
+        border-radius: 1.25rem 1.25rem 0 0 !important;
+        border-bottom: none !important;
+        transform: translateY(105%);
+        transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1) !important;
+        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    #kasir-cart-content.mobile-cart-open {
+        transform: translateY(0);
+    }
+}
+
+@media (min-width: 768px) {
+    .mobile-only { display: none !important; }
+}
+
+/* Safe area untuk layar penuh smartphone (iPhone notch / gesture bar) */
+.pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
