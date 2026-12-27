@@ -1,4 +1,4 @@
-import { db, auth, itemsRef, salesRef, shiftsRef, membersRef, auditLogsRef } from './firebase-config.js';
+import { db, auth, itemsRef, salesRef, shiftsRef, membersRef } from './firebase-config.js';
 import { addDoc, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, increment, serverTimestamp, where, limit, collection } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
@@ -48,15 +48,18 @@ let globalSettings = {
     vouchers: { "PROMO20": { type: "percent", value: 20 }, "POTONG10K": { type: "nominal", value: 10000 } }
 };
 
+const CACHE_TTL_ITEMS = 12 * 60 * 60 * 1000; // Cache produk aktif 12 jam
+const loadedFlags = { sales: false, piutang: false, pemasok: false, shifts: false };
+
 window.itemAkanDihapus = null;
 window.isAdminAuthorizedSession = false;
 
-let databaseBarang = [], riwayatPenjualan = [], dataPenjualanTerfilter = [], dataShiftAll = [], auditLogsData = [], databasePemasok = [];
+let databaseBarang = [], riwayatPenjualan = [], dataPenjualanTerfilter = [], dataShiftAll = [], databasePemasok = [];
 let memberDataAllCached = JSON.parse(localStorage.getItem("pos_cached_members") || "[]");
 let memberDataAll = memberDataAllCached.length > 0 ? memberDataAllCached : [];
 let heldBills = JSON.parse(localStorage.getItem("pos_held_bills") || "[]");
 
-let chartInstance = null, unsubscribeItems = null, unsubscribeSales = null, unsubscribeMembers = null, unsubscribeActiveShift = null, unsubscribeShifts = null, unsubscribeAudit = null, unsubscribePemasok = null, unsubscribeSettings = null;
+let chartInstance = null, unsubscribeActiveShift = null, unsubscribeSettings = null;
 let filterKategoriAktif = "Semua", kataKunciPencarian = "", globalSubtotal = 0, globalDiskon = 0, globalGrandTotal = 0, globalTaxAmount = 0, globalServiceAmount = 0;
 let currentUserRole = "kasir", activeShiftSession = null, currentUserId = null, isSyncingOffline = false;
 let kasirItemLimit = 36, gudangItemLimit = 30, kataKunciGudang = "", sortGudangOrder = 'asc';
@@ -68,6 +71,7 @@ let activeMember = JSON.parse(localStorage.getItem("pos_recovery_member") || "nu
 try {
     const cachedItems = localStorage.getItem("pos_cached_items"); if (cachedItems) databaseBarang = JSON.parse(cachedItems);
     const cachedShift = localStorage.getItem("pos_cached_shift"); if (cachedShift) activeShiftSession = JSON.parse(cachedShift);
+    const cachedPemasok = localStorage.getItem("pos_cached_pemasok"); if (cachedPemasok) databasePemasok = JSON.parse(cachedPemasok);
 } catch (e) {}
 
 // ==========================================
@@ -712,27 +716,45 @@ document.addEventListener('click', async (e) => {
                 const isSaved = await saveTransactionOffline(trxData);
                 if (!isSaved) throw new Error("Memori Penuh.");
                 const memberIndex = memberDataAll.findIndex(m => m.id === piutangAktifDipilih.id);
-                if (memberIndex > -1) { memberDataAll[memberIndex].hutang -= inputVal; localStorage.setItem("pos_cached_members", JSON.stringify(memberDataAll)); }
+                if (memberIndex > -1) {
+                    memberDataAll[memberIndex].hutang = Math.max(0, (memberDataAll[memberIndex].hutang || 0) - inputVal);
+                    localStorage.setItem("pos_cached_members", JSON.stringify(memberDataAll));
+                }
                 activeShiftSession.totalTunai += inputVal;
                 localStorage.setItem("pos_cached_shift", JSON.stringify(activeShiftSession));
                 alert("OFFLINE: Pelunasan dicatat lokal.");
                 window.tutupModalBayarPiutang(); renderPiutangList(); updateShiftUI(true);
             } catch (err) {
                 alert("Gagal memproses pelunasan offline."); console.error(err);
+            } finally {
+                btnSubmitPiutang.textContent = "Lunasi Cicilan"; btnSubmitPiutang.disabled = false;
             }
-            btnSubmitPiutang.textContent = "Lunasi Cicilan"; btnSubmitPiutang.disabled = false; return;
+            return;
         }
+
         try {
             await updateDoc(doc(db, "members", piutangAktifDipilih.id), { hutang: increment(-inputVal) });
-            await logActivity("PELUNASAN_KASBON", `Terima pelunasan Rp${inputVal} dari ${piutangAktifDipilih.nama}`);
-            await addDoc(salesRef, { waktu: serverTimestamp(), tipe: "pelunasan_piutang", totalAkhir: inputVal, profit: 0, metodePembayaran: "Pelunasan Hutang (Tunai)", namaKasir: namaKasirAman, memberId: piutangAktifDipilih.id, memberName: piutangAktifDipilih.nama });
+            await addDoc(salesRef, { waktu: serverTimestamp(), waktuLokal: new Date().toISOString(), tipe: "pelunasan_piutang", totalAkhir: inputVal, profit: 0, metodePembayaran: "Pelunasan Hutang (Tunai)", namaKasir: namaKasirAman, memberId: piutangAktifDipilih.id, memberName: piutangAktifDipilih.nama, shiftId: activeShiftSession.id });
             await updateDoc(doc(db, "shift", activeShiftSession.id), { totalTunai: increment(inputVal) });
+
+            loadedFlags.sales = false;
+            loadedFlags.piutang = false;
+
+            const memberIndex = memberDataAll.findIndex(m => m.id === piutangAktifDipilih.id);
+            if (memberIndex > -1) {
+                memberDataAll[memberIndex].hutang = Math.max(0, (memberDataAll[memberIndex].hutang || 0) - inputVal);
+                localStorage.setItem("pos_cached_members", JSON.stringify(memberDataAll));
+            }
+
             alert("Pelunasan berhasil dicatat!");
             window.tutupModalBayarPiutang();
+            renderPiutangList();
         } catch (err) {
             alert("Gagal memproses pelunasan."); console.error(err);
+        } finally {
+            btnSubmitPiutang.textContent = "Lunasi Cicilan"; btnSubmitPiutang.disabled = false;
         }
-        btnSubmitPiutang.textContent = "Lunasi Cicilan"; btnSubmitPiutang.disabled = false; return;
+        return;
     }
 
     const btnCheckout = e.target.closest('#btn-checkout');
@@ -801,6 +823,16 @@ document.addEventListener('click', async (e) => {
                         if (addPoin > 0) await updateDoc(doc(db, "members", activeMember.id), { poin: increment(addPoin) });
                     }
                     await updateDoc(doc(db, "shift", activeShiftSession.id), { totalPenjualan: increment(globalGrandTotal), totalTunai: increment(tunaiMasukLaci) });
+                    loadedFlags.sales = false;
+                    if (selectedPaymentMethod === 'Kasbon') loadedFlags.piutang = false;
+                    for (const item of trxData.items) {
+                        const found = databaseBarang.find(x => x.id === item.id);
+                        if (found) found.stok = Math.max(0, (found.stok || 0) - item.qty);
+                    }
+                    localStorage.setItem("pos_cached_items", JSON.stringify(databaseBarang));
+                    renderKatalogKasir();
+                    renderGudangList();
+
                     isOnlineSuccess = true;
                 } catch (err) { console.error(err); }
             }
@@ -826,7 +858,9 @@ document.addEventListener('click', async (e) => {
                 activeShiftSession.totalPenjualan += globalGrandTotal;
                 activeShiftSession.totalTunai += tunaiMasukLaci;
                 localStorage.setItem("pos_cached_shift", JSON.stringify(activeShiftSession));
-                updateShiftUI(true); renderKatalogKasir();
+                updateShiftUI(true);
+                renderKatalogKasir();
+                renderGudangList();
             }
             const isBluetoothPrinted = await printDirectBluetooth(formatStrukBT(trxData));
             if (!isBluetoothPrinted) { window.cetakStrukThermal(trxData); }
@@ -1105,21 +1139,6 @@ function renderShiftLogs() {
     tbody.innerHTML = dataShiftAll.map(s => `<tr class="hover:bg-dark-5/40 border-b border-dark-4"><td class="px-5 py-3"><p class="font-bold text-xs text-gray-200">${escapeHTML((s.namaKasir || 'Unknown').toUpperCase())}</p><p class="text-[10px] text-dark-2 mt-0.5">${formatTanggal(s.waktuBuka)}</p></td><td class="px-5 py-3 text-xs text-dark-1">${toRupiah(s.modalAwal)}</td><td class="px-5 py-3 text-xs text-green-400 font-bold">${toRupiah(s.totalPenjualan || 0)}</td><td class="px-5 py-3 text-xs text-dark-1">${s.status === 'buka' ? '-' : toRupiah(s.uangFisikAktual)}</td><td class="px-5 py-3">${s.status === 'buka' ? '<span class="text-green-400 font-bold bg-green-950/30 px-2 py-0.5 rounded border border-green-900 text-[10px] animate-pulse">AKTIF</span>' : ((s.selisih || 0) === 0 ? '<span class="text-green-400 font-bold text-xs">Pas</span>' : ((s.selisih || 0) > 0 ? `<span class="text-blue-400 font-bold text-xs">+${toRupiah(s.selisih || 0)}</span>` : `<span class="text-red-400 font-bold text-xs">${toRupiah(s.selisih || 0)}</span>`))}</td></tr>`).join('');
 }
 
-function renderAuditLogs() {
-    const tbody = document.getElementById('audit-log-list'); if (!tbody) return;
-    tbody.innerHTML = auditLogsData.map(log => `
-    <tr class="hover:bg-dark-5/40 border-b border-dark-4">
-        <td class="px-5 py-3.5">
-            <div class="flex justify-between items-center gap-2 mb-1.5">
-                <span class="font-bold text-[11px] text-mantine-blue uppercase inline-flex items-center gap-1.5">${SVG_ICONS.user}<span>${escapeHTML(log.user || 'Sistem')}</span></span>
-                <span class="text-[10px] text-dark-3 inline-flex items-center gap-1">${SVG_ICONS.clock}<span>${formatTanggal(log.timestamp)}</span></span>
-            </div>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-dark-5 text-[10px] font-bold rounded mb-1.5 text-gray-300 border border-dark-4">${SVG_ICONS.shield}<span>${escapeHTML(log.action || '-')}</span></span>
-            <p class="text-xs text-dark-1 leading-snug">${escapeHTML(log.detail || '-')}</p>
-        </td>
-    </tr>`).join('');
-}
-
 function renderPemasokList() {
     const container = document.getElementById('pemasok-list'); if (!container) return;
     if (databasePemasok.length === 0) {
@@ -1250,7 +1269,9 @@ async function syncOfflineTransactions() {
         });
 
         let successCount = 0;
+        let hasPiutangChange = false;
         let syncedIds = [];
+
         if (pendingSales.length > 0) {
             for (const sale of pendingSales) {
                 try {
@@ -1262,13 +1283,15 @@ async function syncOfflineTransactions() {
                     sale.waktu = sale.waktuLokal ? new Date(sale.waktuLokal) : serverTimestamp();
                     await addDoc(salesRef, sale);
                     if (sale.tipe === "pelunasan_piutang") {
+                        hasPiutangChange = true;
                         await updateDoc(doc(db, "members", sale.memberId), { hutang: increment(-sale.totalAkhir) });
                         if (sale.shiftId) await updateDoc(doc(db, "shift", sale.shiftId), { totalTunai: increment(tunaiMasukLaci) });
                     } else {
-                        for (const item of sale.items) {
+                        for (const item of (sale.items || [])) {
                             try { await updateDoc(doc(db, "barang", item.id), { stok: increment(-item.qty) }); } catch (e) {}
                         }
                         if (sale.memberId && sale.metodePembayaran === "Kasbon") {
+                            hasPiutangChange = true;
                             await updateDoc(doc(db, "members", sale.memberId), { hutang: increment(sale.totalAkhir) });
                         } else if (sale.memberId && sale.metodePembayaran !== "Kasbon") {
                             const addPoin = Math.floor(sale.totalAkhir / (globalSettings.kelipatanPoin || 10000));
@@ -1291,21 +1314,12 @@ async function syncOfflineTransactions() {
             });
         }
 
-        const offlineLogs = JSON.parse(localStorage.getItem('pos_offline_logs') || '[]');
-        if (offlineLogs.length > 0) {
-            let failedLogs = [];
-            for (const log of offlineLogs) {
-                try {
-                    log.timestamp = log.timestamp ? new Date(log.timestamp) : serverTimestamp();
-                    await addDoc(auditLogsRef, log);
-                } catch (e) { failedLogs.push(log); }
-            }
-            if (failedLogs.length > 0) localStorage.setItem('pos_offline_logs', JSON.stringify(failedLogs));
-            else localStorage.removeItem('pos_offline_logs');
-        }
+        // Bersihkan sisa log audit lama jika masih tersimpan di perangkat
+        localStorage.removeItem('pos_offline_logs');
 
         if (successCount > 0) {
-            await logActivity("SYNC_OFFLINE", `Sukses sinkron ${successCount} transaksi.`);
+            loadedFlags.sales = false;
+            if (hasPiutangChange) loadedFlags.piutang = false;
             alert(`Koneksi Stabil! ${successCount} data offline berhasil diunggah.`);
         }
         applyFiltersAndStats();
@@ -1326,17 +1340,9 @@ window.addEventListener('offline', () => {
 // ==========================================
 // 9. LAIN-LAIN (Printer, Rekaman Log, Voice, dll)
 // ==========================================
-async function logActivity(actionType, actionDetails) {
-    const userEmail = auth.currentUser ? (auth.currentUser?.email || 'kasir@toko.com').split('@')[0] : "Sistem";
-    const logObj = { user: userEmail, action: actionType, detail: actionDetails };
-    if (!navigator.onLine) {
-        logObj.timestamp = new Date().toISOString();
-        const offlineLogs = JSON.parse(localStorage.getItem('pos_offline_logs') || '[]');
-        offlineLogs.push(logObj);
-        localStorage.setItem('pos_offline_logs', JSON.stringify(offlineLogs));
-        return;
-    }
-    try { logObj.timestamp = serverTimestamp(); await addDoc(auditLogsRef, logObj); } catch (e) { console.error(e); }
+async function logActivity() {
+    // Dinonaktifkan untuk menghemat kuota Reads & Writes Firebase
+    return;
 }
 
 let barcodeBuffer = "", barcodeTimeout = null, isProcessingBarcode = false;
@@ -1429,14 +1435,30 @@ pemasokForm?.addEventListener('submit', async (e) => {
     let origText = "Simpan";
     if (btnSubmit) { origText = btnSubmit.textContent; btnSubmit.disabled = true; btnSubmit.textContent = "Menyimpan..."; }
     try {
-        if (id) { await updateDoc(doc(db, "pemasok", id), data); }
-        else { await addDoc(collection(db, "pemasok"), data); }
+        if (id) {
+            await updateDoc(doc(db, "pemasok", id), data);
+            const idx = databasePemasok.findIndex(x => x.id === id);
+            if (idx > -1) databasePemasok[idx] = { ...databasePemasok[idx], ...data, id };
+            else databasePemasok.push({ id, ...data });
+        } else {
+            const docRef = await addDoc(collection(db, "pemasok"), data);
+            databasePemasok.push({ id: docRef.id, ...data });
+        }
+
+        databasePemasok.sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
+        localStorage.setItem("pos_cached_pemasok", JSON.stringify(databasePemasok));
+        loadedFlags.pemasok = true;
+        renderPemasokList();
+        renderPemasokDropdown();
+        renderGudangList();
+
         pemasokForm.reset();
         if (document.getElementById('pemasok-id')) document.getElementById('pemasok-id').value = "";
         document.getElementById('btn-cancel-pemasok')?.classList.add('hidden');
         window.closePemasokModal?.(false);
     } catch (err) {
-        alert("Gagal menyimpan Pemasok."); console.error(err);
+        alert("Gagal menyimpan Pemasok: " + err.message);
+        console.error(err);
     } finally {
         if (btnSubmit) { btnSubmit.disabled = false; btnSubmit.textContent = origText; }
     }
@@ -1455,15 +1477,40 @@ window.editPemasok = (id) => {
 };
 window.hapusPemasok = async (id) => {
     if (!navigator.onLine) return alert("Butuh internet.");
-    const p = databasePemasok.find(x => x.id === id); if (!p) return;
+    const p = databasePemasok.find(x => x.id === id);
+    if (!p) return;
+
     const ok = await window.showAppConfirm({
         title: "Hapus Pemasok?",
         message: `Hapus pemasok "${p.nama}" dari daftar?`,
         confirmText: "Hapus",
         variant: "danger"
     });
-    if (ok) { try { await deleteDoc(doc(db, "pemasok", id)); } catch (e) { console.error(e); } }
+
+    if (ok) {
+        try {
+            await deleteDoc(doc(db, "pemasok", id));
+
+            databasePemasok = databasePemasok.filter(x => x.id !== id);
+            localStorage.setItem("pos_cached_pemasok", JSON.stringify(databasePemasok));
+            renderPemasokList();
+            renderPemasokDropdown();
+            renderGudangList();
+
+            const editIdEl = document.getElementById('pemasok-id');
+            if (editIdEl && editIdEl.value === id) {
+                pemasokForm?.reset();
+                editIdEl.value = "";
+                document.getElementById('btn-cancel-pemasok')?.classList.add('hidden');
+                window.closePemasokModal?.(false);
+            }
+        } catch (e) {
+            alert("Gagal menghapus pemasok: " + e.message);
+            console.error(e);
+        }
+    }
 };
+
 document.getElementById('btn-cancel-pemasok')?.addEventListener('click', () => {
     pemasokForm?.reset();
     if (document.getElementById('pemasok-id')) document.getElementById('pemasok-id').value = "";
@@ -1665,8 +1712,18 @@ function switchTab(id) {
         targetBtn.classList.remove('border-transparent', 'text-dark-1');
         targetBtn.classList.add('border-b-2', 'border-mantine-blue', 'text-mantine-blue');
     }
-    if (id === 'piutang') renderPiutangList();
-    if (id === 'dashboard' && chartInstance) setTimeout(() => chartInstance.update(), 100);
+    if (id === 'dashboard') {
+        window.loadRiwayatPenjualan?.(false);
+        window.loadShiftLogs?.(false);
+        if (chartInstance) setTimeout(() => chartInstance.update(), 100);
+    } else if (id === 'riwayat') {
+        window.loadRiwayatPenjualan?.(false);
+    } else if (id === 'piutang') {
+        renderPiutangList();
+        window.loadPiutangMembers?.(false);
+    } else if (id === 'pemasok' || id === 'gudang') {
+        window.loadPemasok?.(false);
+    }
 }
 
 function applyRoleAccess() {
@@ -1674,19 +1731,17 @@ function applyRoleAccess() {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('hidden', currentUserRole !== "admin");
     });
-    switchTab(currentUserRole === "admin" ? 'dashboard' : 'kasir');
+    switchTab('kasir');
 }
 
 function checkActiveShift(uid) {
     if (unsubscribeActiveShift) { unsubscribeActiveShift(); unsubscribeActiveShift = null; }
 
-    // Hindari memakai cache shift milik akun kasir lain
     if (activeShiftSession && activeShiftSession.userId !== uid) {
         activeShiftSession = null;
         localStorage.removeItem("pos_cached_shift");
     }
 
-    // Render status awal agar tidak macet di "Memuat status shift..."
     updateShiftUI(Boolean(activeShiftSession && activeShiftSession.status === "buka"));
 
     unsubscribeActiveShift = onSnapshot(
@@ -1840,14 +1895,33 @@ itemForm?.addEventListener('submit', async (e) => {
         const supId = document.getElementById('item-supplier')?.value || "";
         const nNotes = String(document.getElementById('item-notes')?.value || '').trim() || '';
         const data = { barcode: barcodeInput, nama: nName, kategori: nCat, catatan: nNotes, cost: Math.round(rawCost), harga: Math.round(rawHrg), stok: rawStk, supplierId: supId };
-        if (id) { await updateDoc(doc(db, "barang", id), data); }
-        else { await addDoc(itemsRef, data); }
+
+        if (id) {
+            await updateDoc(doc(db, "barang", id), data);
+            const idx = databaseBarang.findIndex(x => x.id === id);
+            if (idx > -1) databaseBarang[idx] = { ...databaseBarang[idx], ...data, id };
+            else databaseBarang.push({ id, ...data });
+        } else {
+            const docRef = await addDoc(itemsRef, data);
+            databaseBarang.push({ id: docRef.id, ...data });
+        }
+
+        databaseBarang.sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
+        localStorage.setItem("pos_cached_items", JSON.stringify(databaseBarang));
+        localStorage.setItem("pos_cached_items_time", String(Date.now()));
+        renderKatalogKasir();
+        renderGudangList();
+
         document.getElementById('item-form')?.reset();
         if (document.getElementById('item-id')) document.getElementById('item-id').value = "";
         document.getElementById('btn-cancel')?.classList.add('hidden');
         window.closeGudangModal?.(false);
-    } catch (err) { console.error(err); }
-    finally { if (btnSubmit) { btnSubmit.disabled = false; btnSubmit.textContent = origText; } }
+    } catch (err) {
+        alert("Gagal menyimpan barang: " + err.message);
+        console.error(err);
+    } finally {
+        if (btnSubmit) { btnSubmit.disabled = false; btnSubmit.textContent = origText; }
+    }
 });
 
 window.duplikatBarang = (id) => {
@@ -1891,14 +1965,36 @@ window.editBarang = (id) => {
 
 window.hapusBarang = async (id) => {
     if (!navigator.onLine) return alert("Butuh internet.");
-    const item = databaseBarang.find(x => x.id === id); if (!item) return;
+    const item = databaseBarang.find(x => x.id === id);
+    if (!item) return;
+
     const ok = await window.showAppConfirm({
         title: "Hapus Produk Permanen?",
         message: `Produk "${item.nama}" akan dihapus secara permanen dari gudang.`,
         confirmText: "Hapus Permanen",
         variant: "danger"
     });
-    if (ok) { try { await deleteDoc(doc(db, "barang", id)); } catch (e) { console.error(e); } }
+
+    if (ok) {
+        try {
+            await deleteDoc(doc(db, "barang", id));
+
+            databaseBarang = databaseBarang.filter(x => x.id !== id);
+            localStorage.setItem("pos_cached_items", JSON.stringify(databaseBarang));
+            renderKatalogKasir();
+            renderGudangList();
+
+            const editIdEl = document.getElementById('item-id');
+            if (editIdEl && editIdEl.value === id) {
+                document.getElementById('item-form')?.reset();
+                editIdEl.value = "";
+                document.getElementById('btn-cancel')?.classList.add('hidden');
+            }
+        } catch (e) {
+            alert("Gagal menghapus produk: " + e.message);
+            console.error(e);
+        }
+    }
 };
 
 document.getElementById('btn-cancel')?.addEventListener('click', () => {
@@ -1924,7 +2020,10 @@ document.getElementById('file-import-gudang')?.addEventListener('change', async 
     if (!navigator.onLine) { alert("Membutuhkan koneksi internet."); e.target.value = ""; return; }
     const btn = document.getElementById('btn-import-gudang');
     const origText = btn ? btn.innerHTML : '';
-    if (btn) btn.innerHTML = `<span class="inline-flex items-center gap-1.5">${SVG_ICONS.spinner}<span>Memproses...</span></span>`;
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="inline-flex items-center gap-1.5">${SVG_ICONS.spinner}<span>Memproses...</span></span>`;
+    }
     const reader = new FileReader();
     reader.onload = async (evt) => {
         try {
@@ -1933,24 +2032,59 @@ document.getElementById('file-import-gudang')?.addEventListener('change', async 
             const sheet = workbook.Sheets[workbook.SheetNames[0]];
             const jsonData = XLSX.utils.sheet_to_json(sheet);
             if (jsonData.length === 0) throw new Error("File Excel kosong.");
+
             let successCount = 0, updateCount = 0;
             for (let row of jsonData) {
                 const barcode = String(row['Barcode'] || row['barcode'] || '').trim();
                 const nama = String(row['Nama Barang'] || row['nama'] || row['Nama'] || '').trim();
                 if (!nama) continue;
+
                 const hrgModal = parseExcelNum(row['Harga Modal'] || row['cost'] || row['Cost']);
                 const hrgJual = parseExcelNum(row['Harga Jual'] || row['harga'] || row['Harga']);
                 const stok = parseExcelNum(row['Stok'] || row['stok'] || row['Qty']);
                 const kategori = String(row['Kategori'] || row['kategori'] || 'Umum').trim();
                 const catatan = String(row['Catatan'] || row['catatan'] || '').trim();
-                const dataObj = { barcode, nama, kategori, catatan, cost: hrgModal, harga: hrgJual, stok, supplierId: "" };
-                let existingItem = barcode ? databaseBarang.find(x => x.barcode === barcode) : databaseBarang.find(x => (x.nama || '').toLowerCase() === nama.toLowerCase());
-                if (existingItem) { await updateDoc(doc(db, "barang", existingItem.id), dataObj); updateCount++; }
-                else { await addDoc(itemsRef, dataObj); successCount++; }
+
+                let existingItem = barcode
+                    ? databaseBarang.find(x => (x.barcode || '').toLowerCase() === barcode.toLowerCase())
+                    : databaseBarang.find(x => (x.nama || '').toLowerCase() === nama.toLowerCase());
+
+                const dataObj = {
+                    barcode, nama, kategori, catatan,
+                    cost: hrgModal, harga: hrgJual, stok,
+                    supplierId: existingItem ? (existingItem.supplierId || "") : ""
+                };
+
+                if (existingItem) {
+                    await updateDoc(doc(db, "barang", existingItem.id), dataObj);
+                    Object.assign(existingItem, dataObj);
+                    updateCount++;
+                } else {
+                    const docRef = await addDoc(itemsRef, dataObj);
+                    databaseBarang.push({ id: docRef.id, ...dataObj });
+                    successCount++;
+                }
             }
+
+            if (successCount > 0 || updateCount > 0) {
+                databaseBarang.sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
+                localStorage.setItem("pos_cached_items", JSON.stringify(databaseBarang));
+                localStorage.setItem("pos_cached_items_time", String(Date.now()));
+                renderKatalogKasir();
+                renderGudangList();
+            }
+
             alert(`Import Selesai!\n- ${successCount} Barang Baru ditambahkan.\n- ${updateCount} Barang lama diperbarui.`);
-        } catch (err) { alert("Gagal memproses file: " + err.message); console.error(err); }
-        finally { if (btn) btn.innerHTML = origText; e.target.value = ""; }
+        } catch (err) {
+            alert("Gagal memproses file: " + err.message);
+            console.error(err);
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = origText;
+            }
+            e.target.value = "";
+        }
     };
     reader.readAsArrayBuffer(file);
 });
@@ -2046,6 +2180,113 @@ document.getElementById('btn-restore-data')?.addEventListener('click', () => {
     readerBerkas.readAsText(berkas);
 });
 
+async function loadBarangSmart(force = false) {
+    const lastSync = Number(localStorage.getItem("pos_cached_items_time") || 0);
+    const isCacheFresh = databaseBarang.length > 0 && (Date.now() - lastSync) < CACHE_TTL_ITEMS;
+
+    if (!force && isCacheFresh) {
+        renderKatalogKasir();
+        renderGudangList();
+        return;
+    }
+
+    if (!navigator.onLine) {
+        renderKatalogKasir();
+        renderGudangList();
+        return;
+    }
+
+    try {
+        const snapshot = await getDocs(query(itemsRef, orderBy("nama", "asc")));
+        databaseBarang = [];
+        snapshot.forEach(d => databaseBarang.push({ id: d.id, ...d.data() }));
+        localStorage.setItem("pos_cached_items", JSON.stringify(databaseBarang));
+        localStorage.setItem("pos_cached_items_time", String(Date.now()));
+        renderKatalogKasir();
+        renderGudangList();
+    } catch (e) {
+        console.warn("Gagal memuat produk:", e);
+    }
+}
+
+window.syncProdukManual = async () => {
+    if (!navigator.onLine) return alert("Butuh koneksi internet untuk sinkronisasi produk.");
+    const btn = document.getElementById('btn-sync-produk');
+    const origHTML = btn ? btn.innerHTML : "";
+    if (btn) { btn.disabled = true; btn.textContent = "Menyinkronkan..."; }
+    try {
+        await loadBarangSmart(true);
+        alert(`✅ Sinkronisasi selesai (${databaseBarang.length} produk).`);
+    } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = origHTML; }
+    }
+};
+
+window.loadRiwayatPenjualan = async (force = false) => {
+    if (!navigator.onLine) return applyFiltersAndStats();
+    if (!force && loadedFlags.sales) return;
+    try {
+        const snapshot = await getDocs(query(salesRef, orderBy("waktu", "desc"), limit(50)));
+        riwayatPenjualan = [];
+        snapshot.forEach(d => riwayatPenjualan.push({ id: d.id, ...d.data() }));
+        loadedFlags.sales = true;
+        applyFiltersAndStats();
+    } catch (e) {
+        console.warn("Gagal memuat riwayat penjualan:", e);
+    }
+};
+
+window.loadPiutangMembers = async (force = false) => {
+    if (!navigator.onLine) return renderPiutangList();
+    if (!force && loadedFlags.piutang) return;
+    try {
+        // Hanya tarik member yang benar-benar memiliki hutang > 0
+        const snapshot = await getDocs(query(membersRef, where("hutang", ">", 0)));
+        memberDataAll = [];
+        snapshot.forEach(d => memberDataAll.push({ id: d.id, ...d.data() }));
+        localStorage.setItem("pos_cached_members", JSON.stringify(memberDataAll));
+        loadedFlags.piutang = true;
+        renderPiutangList();
+    } catch (e) {
+        console.warn("Gagal memuat data kasbon:", e);
+    }
+};
+
+window.loadPemasok = async (force = false) => {
+    if (!force && (loadedFlags.pemasok || databasePemasok.length > 0)) {
+        renderPemasokList();
+        renderPemasokDropdown();
+        return;
+    }
+    if (!navigator.onLine) return;
+    try {
+        const snapshot = await getDocs(query(collection(db, "pemasok"), orderBy("nama", "asc")));
+        databasePemasok = [];
+        snapshot.forEach(d => databasePemasok.push({ id: d.id, ...d.data() }));
+        localStorage.setItem("pos_cached_pemasok", JSON.stringify(databasePemasok));
+        loadedFlags.pemasok = true;
+        renderPemasokList();
+        renderPemasokDropdown();
+        renderGudangList();
+    } catch (e) {
+        console.warn("Gagal memuat pemasok:", e);
+    }
+};
+
+window.loadShiftLogs = async (force = false) => {
+    if (currentUserRole !== 'admin' || !navigator.onLine) return;
+    if (!force && loadedFlags.shifts) return;
+    try {
+        const snapshot = await getDocs(query(shiftsRef, orderBy("waktuBuka", "desc"), limit(15)));
+        dataShiftAll = [];
+        snapshot.forEach(d => dataShiftAll.push({ id: d.id, ...d.data() }));
+        loadedFlags.shifts = true;
+        renderShiftLogs();
+    } catch (e) {
+        console.warn("Gagal memuat riwayat shift:", e);
+    }
+};
+
 function initRealtimeListeners() {
     stopRealtimeListeners();
     unsubscribeSettings = onSnapshot(doc(db, "pengaturan", "global"), (docSnap) => {
@@ -2053,56 +2294,16 @@ function initRealtimeListeners() {
         window.terapkanPengaturanLayar();
     }, () => { console.warn("Settings Listener Off"); });
 
-    unsubscribeItems = onSnapshot(query(itemsRef, orderBy("nama", "asc")), (snapshot) => {
-        databaseBarang = [];
-        snapshot.forEach(doc => databaseBarang.push({ id: doc.id, ...doc.data() }));
-        localStorage.setItem("pos_cached_items", JSON.stringify(databaseBarang));
-        renderKatalogKasir(); renderGudangList();
-    }, () => { console.warn("Items Listener Off"); });
-
-    unsubscribeSales = onSnapshot(query(salesRef, orderBy("waktu", "desc"), limit(100)), (snapshot) => {
-        riwayatPenjualan = [];
-        snapshot.forEach(doc => riwayatPenjualan.push({ id: doc.id, ...doc.data() }));
-        applyFiltersAndStats();
-    }, () => { console.warn("Sales Listener Off"); });
-
-    unsubscribeMembers = onSnapshot(membersRef, (snapshot) => {
-        memberDataAll = [];
-        snapshot.forEach(doc => memberDataAll.push({ id: doc.id, ...doc.data() }));
-        localStorage.setItem("pos_cached_members", JSON.stringify(memberDataAll));
-        renderPiutangList();
-    }, () => { console.warn("Members Listener Off"); });
-
-    if (currentUserRole === 'admin') {
-        unsubscribePemasok = onSnapshot(query(collection(db, "pemasok"), orderBy("nama", "asc")), (snapshot) => {
-            databasePemasok = [];
-            snapshot.forEach(doc => databasePemasok.push({ id: doc.id, ...doc.data() }));
-            renderPemasokList(); renderPemasokDropdown(); renderGudangList();
-        }, () => { console.warn("Pemasok Listener Off"); });
-
-        unsubscribeShifts = onSnapshot(query(shiftsRef, orderBy("waktuBuka", "desc"), limit(30)), (snapshot) => {
-            dataShiftAll = [];
-            snapshot.forEach(doc => dataShiftAll.push({ id: doc.id, ...doc.data() }));
-            renderShiftLogs();
-        }, () => { console.warn("Shift Listener Off"); });
-
-        unsubscribeAudit = onSnapshot(query(auditLogsRef, orderBy("timestamp", "desc"), limit(50)), (snapshot) => {
-            auditLogsData = [];
-            snapshot.forEach(doc => auditLogsData.push({ id: doc.id, ...doc.data() }));
-            renderAuditLogs();
-        }, () => { console.warn("Audit Listener Off"); });
-    }
+    loadBarangSmart(false);
 }
 
 function stopRealtimeListeners() {
-    if (typeof unsubscribeItems === 'function') unsubscribeItems();
-    if (typeof unsubscribeSales === 'function') unsubscribeSales();
-    if (typeof unsubscribeMembers === 'function') unsubscribeMembers();
-    if (typeof unsubscribeShifts === 'function') unsubscribeShifts();
-    if (typeof unsubscribeAudit === 'function') unsubscribeAudit();
     if (typeof unsubscribeActiveShift === 'function') unsubscribeActiveShift();
-    if (typeof unsubscribePemasok === 'function') unsubscribePemasok();
     if (typeof unsubscribeSettings === 'function') unsubscribeSettings();
+    loadedFlags.sales = false;
+    loadedFlags.piutang = false;
+    loadedFlags.pemasok = false;
+    loadedFlags.shifts = false;
 }
 
 document.getElementById('settings-form')?.addEventListener('submit', async (e) => {
