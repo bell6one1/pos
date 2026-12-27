@@ -243,7 +243,10 @@
 
     <!-- Backdrop Mobile Modal Pemasok -->
     <div id="mobile-pemasok-backdrop" onclick="window.closePemasokModal(true)" class="hidden mobile-only fixed inset-0 bg-black/65 backdrop-blur-xs z-[75]"></div>
-
+    
+    <!-- Backdrop Mobile Modal Produk Gudang -->
+    <div id="mobile-gudang-backdrop" onclick="window.closeGudangModal(true)" class="hidden mobile-only fixed inset-0 bg-black/65 backdrop-blur-xs z-[75]"></div>
+    
     <!-- Main Application Screen -->
     <div id="app-screen" class="hidden">
 
@@ -593,12 +596,36 @@
 
             <!-- ================= TAB GUDANG ================= -->
             <div id="tab-gudang" class="tab-content hidden grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6 items-start">
-                <div class="bg-dark-6 p-5 sm:p-6 rounded-2xl border border-dark-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto thin-scrollbar">
-                    <div class="flex items-center gap-2.5 mb-5">
-                        <div class="w-8 h-8 rounded-lg bg-mantine-blue/15 text-mantine-blue flex items-center justify-center">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+
+                <!-- Header & Tombol Tambah Produk (Khusus Smartphone) -->
+                <div class="mobile-only flex items-center justify-between gap-3 bg-dark-6 p-4 rounded-2xl border border-dark-4">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-mantine-blue/15 text-mantine-blue flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
                         </div>
-                        <h2 class="text-sm font-bold text-gray-100 uppercase tracking-wider">Form Produk</h2>
+                        <div class="min-w-0">
+                            <h2 class="text-sm font-extrabold text-gray-100 truncate">Inventaris Gudang</h2>
+                            <p class="text-[11px] text-dark-2 truncate">Kelola stok, harga & margin</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="window.openGudangModal('add')" class="px-3.5 py-2.5 bg-mantine-blue hover:bg-mantine-hover text-white text-xs font-bold rounded-xl shadow-md shadow-mantine-blue/20 inline-flex items-center gap-1.5 shrink-0 transition-all active:scale-95">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        <span>Tambah</span>
+                    </button>
+                </div>
+
+                <!-- Form Produk (Kolom Kiri di Desktop, Popup Modal di Smartphone) -->
+                <div id="gudang-form-card" class="bg-dark-6 p-5 sm:p-6 rounded-2xl border border-dark-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto thin-scrollbar">
+                    <div class="flex items-center justify-between gap-2 mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-mantine-blue/15 text-mantine-blue flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                            </div>
+                            <h2 id="gudang-form-title" class="text-sm font-bold text-gray-100 uppercase tracking-wider">Form Produk</h2>
+                        </div>
+                        <button type="button" onclick="window.closeGudangModal(true)" class="mobile-only w-8 h-8 rounded-lg bg-dark-5 hover:bg-dark-4 text-dark-1 flex items-center justify-center transition-colors" title="Tutup">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        </button>
                     </div>
                     <form id="item-form" class="space-y-3.5">
                         <input type="hidden" id="item-id">
@@ -1107,6 +1134,55 @@
                 }
             };
 
+            window.openGudangModal = function(mode = 'add') {
+                const card = document.getElementById('gudang-form-card');
+                const backdrop = document.getElementById('mobile-gudang-backdrop');
+                const titleEl = document.getElementById('gudang-form-title');
+                if (!card) return;
+
+                if (mode === 'add') {
+                    document.getElementById('item-form')?.reset();
+                    const idEl = document.getElementById('item-id');
+                    if (idEl) idEl.value = '';
+                    document.getElementById('btn-cancel')?.classList.add('hidden');
+                    if (titleEl) titleEl.textContent = 'Tambah Produk';
+                } else if (mode === 'copy') {
+                    if (titleEl) titleEl.textContent = 'Duplikat Produk';
+                } else {
+                    if (titleEl) titleEl.textContent = 'Ubah Produk';
+                }
+
+                card.classList.add('mobile-gudang-open');
+                card.scrollTop = 0;
+                backdrop?.classList.remove('hidden');
+                document.body.classList.add('overflow-hidden');
+
+                setTimeout(() => {
+                    const nameInput = document.getElementById('item-name');
+                    if (nameInput) {
+                        nameInput.focus();
+                        if (mode === 'copy') nameInput.select();
+                    }
+                }, 120);
+            };
+
+            window.closeGudangModal = function(resetForm = false) {
+                const card = document.getElementById('gudang-form-card');
+                const backdrop = document.getElementById('mobile-gudang-backdrop');
+                const titleEl = document.getElementById('gudang-form-title');
+                card?.classList.remove('mobile-gudang-open');
+                backdrop?.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+                if (titleEl) titleEl.textContent = 'Form Produk';
+
+                if (resetForm) {
+                    document.getElementById('item-form')?.reset();
+                    const idEl = document.getElementById('item-id');
+                    if (idEl) idEl.value = '';
+                    document.getElementById('btn-cancel')?.classList.add('hidden');
+                }
+            };
+
             function syncMobileNav() {
                 const headerLabel = document.getElementById('mobile-active-tab-label');
                 tabMap.forEach(({ desktopId, mobileId, label }) => {
@@ -1201,6 +1277,7 @@
                     if (window.innerWidth >= 768) {
                         window.closeMobileCart();
                         window.closePemasokModal(false);
+                        window.closeGudangModal(false);
                     }
                 });
 

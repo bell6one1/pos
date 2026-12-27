@@ -1796,6 +1796,7 @@ itemForm?.addEventListener('submit', async (e) => {
         document.getElementById('item-form')?.reset();
         if (document.getElementById('item-id')) document.getElementById('item-id').value = "";
         document.getElementById('btn-cancel')?.classList.add('hidden');
+        window.closeGudangModal?.(false);
     } catch (err) { console.error(err); }
     finally { if (btnSubmit) { btnSubmit.disabled = false; btnSubmit.textContent = origText; } }
 });
@@ -1812,8 +1813,12 @@ window.duplikatBarang = (id) => {
     if (document.getElementById('item-stock')) document.getElementById('item-stock').value = formatInputRibuan(item.stok);
     const supSelect = document.getElementById('item-supplier'); if (supSelect) supSelect.value = item.supplierId || "";
     document.getElementById('btn-cancel')?.classList.remove('hidden');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => { const nameInput = document.getElementById('item-name'); if (nameInput) { nameInput.focus(); nameInput.select(); } }, 100);
+    if (window.innerWidth < 768) {
+        window.openGudangModal?.('copy');
+    } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(() => { const nameInput = document.getElementById('item-name'); if (nameInput) { nameInput.focus(); nameInput.select(); } }, 100);
+    }
 };
 
 window.editBarang = (id) => {
@@ -1828,7 +1833,11 @@ window.editBarang = (id) => {
     if (document.getElementById('item-stock')) document.getElementById('item-stock').value = formatInputRibuan(item.stok);
     const supSelect = document.getElementById('item-supplier'); if (supSelect) supSelect.value = item.supplierId || "";
     document.getElementById('btn-cancel')?.classList.remove('hidden');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (window.innerWidth < 768) {
+        window.openGudangModal?.('edit');
+    } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 };
 
 window.hapusBarang = async (id) => {
@@ -1841,6 +1850,7 @@ document.getElementById('btn-cancel')?.addEventListener('click', () => {
     document.getElementById('item-form')?.reset();
     if (document.getElementById('item-id')) document.getElementById('item-id').value = "";
     document.getElementById('btn-cancel')?.classList.add('hidden');
+    window.closeGudangModal?.(false);
 });
 
 document.getElementById('btn-export-gudang')?.addEventListener('click', () => {
