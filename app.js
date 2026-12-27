@@ -1956,7 +1956,7 @@ document.getElementById('btn-restore-data')?.addEventListener('click', () => {
                 await setDoc(doc(db, "barang", docId), item);
             }
             if (hasilParse.pengaturan) { await setDoc(doc(db, "pengaturan", "global"), hasilParse.pengaturan, { merge: true }); }
-            alert("Restorasi sukses! Sistem akan memuat ulang halaman.");
+            await window.showAppAlert("Restorasi sukses! Sistem akan memuat ulang halaman.");
             window.location.reload();
         } catch (err) { alert("Gagal proses file restorasi: " + err.message); console.error(err); }
     };

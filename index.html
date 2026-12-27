@@ -1061,6 +1061,20 @@
         </div>
     </div>
 
+    <!-- Global Custom Alert Modal -->
+    <div id="app-alert-modal" class="hidden fixed inset-0 bg-dark-9/80 backdrop-blur-md flex items-center justify-center z-[200] p-4">
+        <div id="app-alert-box" class="bg-dark-6 p-6 rounded-2xl shadow-2xl border border-dark-4 w-full max-w-sm text-center">
+            <div id="app-alert-icon-wrap" class="w-12 h-12 rounded-2xl mx-auto mb-3.5 flex items-center justify-center bg-mantine-blue/15 text-mantine-blue">
+                <svg id="app-alert-icon" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            </div>
+            <h3 id="app-alert-title" class="text-base font-extrabold text-gray-100 mb-1.5">Informasi</h3>
+            <p id="app-alert-message" class="text-xs sm:text-sm text-dark-1 leading-relaxed whitespace-pre-line break-words mb-5"></p>
+            <button type="button" id="app-alert-ok" class="w-full py-2.5 text-xs sm:text-sm font-bold text-white bg-mantine-blue hover:bg-mantine-hover rounded-xl shadow-lg transition-all active:scale-95">
+                Mengerti
+            </button>
+        </div>
+    </div>
+
     <div id="print-area" class="hidden"></div>
 
     <!-- Sinkronisasi UI Responsif Smartphone -->
@@ -1284,6 +1298,107 @@
                 syncMobileNav();
                 syncMobileCartBar();
             });
+        })();
+
+        (function initCustomAlertModal() {
+            const modal = document.getElementById('app-alert-modal');
+            const iconWrap = document.getElementById('app-alert-icon-wrap');
+            const iconSvg = document.getElementById('app-alert-icon');
+            const titleEl = document.getElementById('app-alert-title');
+            const msgEl = document.getElementById('app-alert-message');
+            const okBtn = document.getElementById('app-alert-ok');
+
+            if (!modal || !okBtn) return;
+
+            const queue = [];
+            let activeResolve = null;
+
+            const themes = {
+                success: {
+                    title: 'Berhasil',
+                    wrap: 'w-12 h-12 rounded-2xl mx-auto mb-3.5 flex items-center justify-center bg-emerald-500/15 text-emerald-500',
+                    btn: 'w-full py-2.5 text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-lg transition-all active:scale-95',
+                    icon: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'
+                },
+                error: {
+                    title: 'Terjadi Kesalahan',
+                    wrap: 'w-12 h-12 rounded-2xl mx-auto mb-3.5 flex items-center justify-center bg-red-500/15 text-red-500',
+                    btn: 'w-full py-2.5 text-xs sm:text-sm font-bold text-white bg-red-600 hover:bg-red-500 rounded-xl shadow-lg transition-all active:scale-95',
+                    icon: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>'
+                },
+                warning: {
+                    title: 'Perhatian',
+                    wrap: 'w-12 h-12 rounded-2xl mx-auto mb-3.5 flex items-center justify-center bg-amber-500/15 text-amber-500',
+                    btn: 'w-full py-2.5 text-xs sm:text-sm font-bold text-white bg-amber-600 hover:bg-amber-500 rounded-xl shadow-lg transition-all active:scale-95',
+                    icon: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>'
+                },
+                info: {
+                    title: 'Informasi',
+                    wrap: 'w-12 h-12 rounded-2xl mx-auto mb-3.5 flex items-center justify-center bg-mantine-blue/15 text-mantine-blue',
+                    btn: 'w-full py-2.5 text-xs sm:text-sm font-bold text-white bg-mantine-blue hover:bg-mantine-hover rounded-xl shadow-lg transition-all active:scale-95',
+                    icon: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
+                }
+            };
+
+            function detectType(text) {
+                const lower = text.toLowerCase();
+                if (text.includes('❌') || /gagal|error|salah|tidak valid|tidak ditemukan/.test(lower)) return 'error';
+                if (text.includes('✅') || text.includes('🎉') || /berhasil|sukses|selesai|diklaim|diterapkan/.test(lower)) return 'success';
+                if (text.includes('⚠️') || /peringatan|kosong|habis|melebihi|butuh|internet|wajib|tutup shift|pilih|belum termuat/.test(lower)) return 'warning';
+                return 'info';
+            }
+
+            function renderNext() {
+                if (activeResolve || queue.length === 0) return;
+                const { message, customTitle, resolve } = queue.shift();
+                activeResolve = resolve;
+
+                const rawText = String(message ?? '');
+                const type = detectType(rawText);
+                const cfg = themes[type];
+
+                const cleanText = rawText.replace(/^[\s⚠️✅❌📌🎉🔄]+/u, '').trim() || rawText;
+
+                iconWrap.className = cfg.wrap;
+                iconSvg.innerHTML = cfg.icon;
+                titleEl.textContent = customTitle || cfg.title;
+                msgEl.textContent = cleanText;
+                okBtn.className = cfg.btn;
+
+                modal.classList.remove('hidden');
+                setTimeout(() => okBtn.focus(), 40);
+            }
+
+            function closeCurrent() {
+                if (!activeResolve) return;
+                modal.classList.add('hidden');
+                const done = activeResolve;
+                activeResolve = null;
+                done();
+                renderNext();
+            }
+
+            okBtn.addEventListener('click', closeCurrent);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeCurrent();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (!modal.classList.contains('hidden') && (e.key === 'Escape' || e.key === 'Enter')) {
+                    e.preventDefault();
+                    closeCurrent();
+                }
+            });
+
+            window.showAppAlert = function(message, customTitle) {
+                return new Promise((resolve) => {
+                    queue.push({ message, customTitle, resolve });
+                    renderNext();
+                });
+            };
+
+            window.alert = function(message) {
+                window.showAppAlert(message);
+            };
         })();
     </script>
     <script type="module" src="./app.js"></script>
