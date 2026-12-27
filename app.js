@@ -417,9 +417,17 @@ window.updateHoldBadge = function() {
     }
 };
 
-window.holdBillAktif = function() {
-    if (keranjang.length === 0) return alert("Tidak ada produk di keranjang belanja untuk di-hold!");
-    const catatan = prompt("Masukkan Penanda Bill (Contoh: Meja 05 / Nama Pelanggan):") || "Bill Tanpa Nama";
+window.holdBillAktif = async function() {
+    if (keranjang.length === 0) return alert("⚠️ Tidak ada produk di keranjang belanja untuk di-hold!");
+    const inputCatatan = await window.showAppPrompt({
+        title: "Tangguhkan Transaksi (Hold)",
+        message: "Masukkan Nama Pelanggan agar mudah ditemukan kembali.",
+        placeholder: "Nama Pelanggan",
+        confirmText: "Hold Bill"
+    });
+    if (inputCatatan === null) return;
+
+    const catatan = inputCatatan || "Bill Tanpa Nama";
     heldBills.push({
         id: "HOLD_" + Date.now(),
         waktu: new Date().toISOString(),
@@ -435,7 +443,7 @@ window.holdBillAktif = function() {
     resetMemberUI();
     window.renderKeranjang();
     window.updateHoldBadge();
-    alert("Transaksi berhasil ditangguhkan (Hold)!");
+    alert("📌 Transaksi ditangguhkan (Hold)!");
 };
 
 window.bukaModalHold = function() {
@@ -465,8 +473,16 @@ window.bukaModalHold = function() {
 
 window.tutupModalHold = function() { document.getElementById('hold-modal')?.classList.add('hidden'); };
 
-window.pulihkanHoldBill = function(idx) {
-    if (keranjang.length > 0) { if (!confirm("Keranjang tidak kosong. Timpa item saat ini dengan data Bill Hold?")) return; }
+window.pulihkanHoldBill = async function(idx) {
+    if (keranjang.length > 0) {
+        const ok = await window.showAppConfirm({
+            title: "Timpa Keranjang?",
+            message: "Keranjang saat ini tidak kosong. Timpa item saat ini dengan data Bill Hold?",
+            confirmText: "Ya, Timpa",
+            variant: "warning"
+        });
+        if (!ok) return;
+    }
     const bill = heldBills[idx];
     keranjang = [...bill.items];
     appliedVoucher = null;
@@ -486,8 +502,14 @@ window.pulihkanHoldBill = function(idx) {
     window.updateHoldBadge();
 };
 
-window.hapusHoldBill = function(idx) {
-    if (confirm("Hapus bill hold ini secara permanen?")) {
+window.hapusHoldBill = async function(idx) {
+    const ok = await window.showAppConfirm({
+        title: "Hapus Bill Hold?",
+        message: "Hapus bill hold ini secara permanen?",
+        confirmText: "Hapus",
+        variant: "danger"
+    });
+    if (ok) {
         heldBills.splice(idx, 1);
         localStorage.setItem("pos_held_bills", JSON.stringify(heldBills));
         window.bukaModalHold();
@@ -643,10 +665,19 @@ document.addEventListener('click', async (e) => {
                 localStorage.setItem("pos_recovery_member", JSON.stringify(activeMember));
                 window.showActiveMemberUI();
             } else {
-                if (confirm(`Member ${phone} belum terdaftar. Daftarkan?`)) {
-                    document.getElementById('member-reg-phone').value = phone;
-                    document.getElementById('member-reg-name').value = "";
-                    document.getElementById('member-modal').classList.remove('hidden');
+                const ok = await window.showAppConfirm({
+                    title: "Member Belum Terdaftar",
+                    message: `Member ${phone} belum terdaftar. Daftarkan sekarang?`,
+                    confirmText: "Daftarkan",
+                    variant: "info"
+                });
+                if (ok) {
+                    const regPhone = document.getElementById('member-reg-phone');
+                    const regName = document.getElementById('member-reg-name');
+                    if (regPhone) regPhone.value = phone;
+                    if (regName) regName.value = "";
+                    document.getElementById('member-modal')?.classList.remove('hidden');
+                    setTimeout(() => regName?.focus(), 80);
                 }
             }
         } catch (err) {
@@ -1425,7 +1456,13 @@ window.editPemasok = (id) => {
 window.hapusPemasok = async (id) => {
     if (!navigator.onLine) return alert("Butuh internet.");
     const p = databasePemasok.find(x => x.id === id); if (!p) return;
-    if (confirm(`Hapus pemasok ${p.nama}?`)) { try { await deleteDoc(doc(db, "pemasok", id)); } catch (e) { console.error(e); } }
+    const ok = await window.showAppConfirm({
+        title: "Hapus Pemasok?",
+        message: `Hapus pemasok "${p.nama}" dari daftar?`,
+        confirmText: "Hapus",
+        variant: "danger"
+    });
+    if (ok) { try { await deleteDoc(doc(db, "pemasok", id)); } catch (e) { console.error(e); } }
 };
 document.getElementById('btn-cancel-pemasok')?.addEventListener('click', () => {
     pemasokForm?.reset();
@@ -1593,7 +1630,13 @@ document.getElementById('login-form')?.addEventListener('submit', async (e) => {
 
 document.getElementById('btn-logout')?.addEventListener('click', async () => {
     if (activeShiftSession) return alert("Tutup shift kasir sebelum keluar!");
-    if (confirm("Keluar dari sistem?")) {
+    const ok = await window.showAppConfirm({
+        title: "Keluar dari Sistem?",
+        message: "Sesi login Anda akan diakhiri dan Anda perlu masuk kembali untuk mengakses POSPRO.",
+        confirmText: "Ya, Keluar",
+        variant: "danger"
+    });
+    if (ok) {
         stopRealtimeListeners();
         try { await signOut(auth); } catch (e) { console.error(e); }
         finally {
@@ -1750,7 +1793,13 @@ window.tambahVoucherAdmin = async () => {
 };
 
 window.hapusVoucherAdmin = async (code) => {
-    if (!confirm(`Hapus voucher ${code}?`)) return;
+    const ok = await window.showAppConfirm({
+        title: "Hapus Voucher?",
+        message: `Hapus kode voucher "${code}" dari sistem?`,
+        confirmText: "Hapus",
+        variant: "danger"
+    });
+    if (!ok) return;
     let currentVouchers = { ...(globalSettings.vouchers || {}) };
     delete currentVouchers[code];
     try {
@@ -1843,7 +1892,13 @@ window.editBarang = (id) => {
 window.hapusBarang = async (id) => {
     if (!navigator.onLine) return alert("Butuh internet.");
     const item = databaseBarang.find(x => x.id === id); if (!item) return;
-    if (confirm(`Hapus permanen ${item.nama}?`)) { try { await deleteDoc(doc(db, "barang", id)); } catch (e) { console.error(e); } }
+    const ok = await window.showAppConfirm({
+        title: "Hapus Produk Permanen?",
+        message: `Produk "${item.nama}" akan dihapus secara permanen dari gudang.`,
+        confirmText: "Hapus Permanen",
+        variant: "danger"
+    });
+    if (ok) { try { await deleteDoc(doc(db, "barang", id)); } catch (e) { console.error(e); } }
 };
 
 document.getElementById('btn-cancel')?.addEventListener('click', () => {
@@ -1941,24 +1996,52 @@ document.getElementById('btn-backup-data')?.addEventListener('click', () => {
 });
 
 document.getElementById('btn-restore-data')?.addEventListener('click', () => {
+    const btnRestore = document.getElementById('btn-restore-data');
     const komponenFile = document.getElementById('input-restore-file');
     if (!komponenFile?.files || komponenFile.files.length === 0) return alert("Pilih file cadangan (.json).");
+    if (!navigator.onLine) return alert("Peringatan: Butuh koneksi internet untuk restorasi data.");
+
     const berkas = komponenFile.files[0];
     const readerBerkas = new FileReader();
     readerBerkas.onload = async (e) => {
+        const origText = btnRestore ? btnRestore.textContent : "";
         try {
             const hasilParse = JSON.parse(e.target.result);
             if (!hasilParse.daftarBarang || !Array.isArray(hasilParse.daftarBarang)) throw new Error("Format file salah.");
-            if (!confirm("PERINGATAN: Aksi ini akan menulis ulang data ke Firebase. Lanjutkan?")) return;
+
+            const ok = await window.showAppConfirm({
+                title: "Peringatan Restorasi",
+                message: "Aksi ini akan menulis ulang data barang dan pengaturan ke Firebase. Lanjutkan?",
+                confirmText: "Ya, Restorasi",
+                variant: "warning"
+            });
+            if (!ok) return;
+
+            if (btnRestore) {
+                btnRestore.disabled = true;
+                btnRestore.textContent = "Merestorasi data...";
+            }
+
             alert("Memulai sinkronisasi data ke Firebase. Mohon jangan tutup halaman...");
             for (const item of hasilParse.daftarBarang) {
                 const docId = item.id || "GEN_" + Date.now().toString() + Math.random().toString(36).substr(2, 5);
                 await setDoc(doc(db, "barang", docId), item);
             }
-            if (hasilParse.pengaturan) { await setDoc(doc(db, "pengaturan", "global"), hasilParse.pengaturan, { merge: true }); }
+            if (hasilParse.pengaturan) {
+                await setDoc(doc(db, "pengaturan", "global"), hasilParse.pengaturan, { merge: true });
+            }
+
             await window.showAppAlert("Restorasi sukses! Sistem akan memuat ulang halaman.");
             window.location.reload();
-        } catch (err) { alert("Gagal proses file restorasi: " + err.message); console.error(err); }
+        } catch (err) {
+            alert("Gagal proses file restorasi: " + err.message);
+            console.error(err);
+        } finally {
+            if (btnRestore) {
+                btnRestore.disabled = false;
+                btnRestore.textContent = origText;
+            }
+        }
     };
     readerBerkas.readAsText(berkas);
 });

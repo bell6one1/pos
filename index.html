@@ -1075,6 +1075,51 @@
         </div>
     </div>
 
+    <!-- Global Custom Prompt Modal -->
+    <div id="app-prompt-modal" class="hidden fixed inset-0 bg-dark-9/80 backdrop-blur-md flex items-center justify-center z-[200] p-4">
+        <div class="bg-dark-6 p-6 rounded-2xl shadow-2xl border border-dark-4 w-full max-w-sm">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-mantine-blue/15 text-mantine-blue flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </div>
+                <div class="min-w-0">
+                    <h3 id="app-prompt-title" class="text-sm sm:text-base font-extrabold text-gray-100">Input Data</h3>
+                    <p id="app-prompt-message" class="text-xs text-dark-2 mt-0.5 leading-snug"></p>
+                </div>
+            </div>
+            <form id="app-prompt-form" class="space-y-4">
+                <input type="text" id="app-prompt-input" autocomplete="off" class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
+                <div class="flex gap-2.5">
+                    <button type="button" id="app-prompt-cancel" class="flex-1 py-2.5 text-xs sm:text-sm font-bold text-dark-1 bg-dark-5 hover:bg-dark-4 rounded-xl transition-colors">
+                        Batal
+                    </button>
+                    <button type="submit" id="app-prompt-ok" class="flex-1 py-2.5 text-xs sm:text-sm font-bold text-white bg-mantine-blue hover:bg-mantine-hover rounded-xl shadow-lg transition-all active:scale-95">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Global Custom Confirm Modal -->
+    <div id="app-confirm-modal" class="hidden fixed inset-0 bg-dark-9/80 backdrop-blur-md flex items-center justify-center z-[200] p-4">
+        <div class="bg-dark-6 p-6 rounded-2xl shadow-2xl border border-dark-4 w-full max-w-sm text-center">
+            <div id="app-confirm-icon-wrap" class="w-12 h-12 rounded-2xl mx-auto mb-3.5 flex items-center justify-center bg-amber-500/15 text-amber-500">
+                <svg id="app-confirm-icon" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            </div>
+            <h3 id="app-confirm-title" class="text-base font-extrabold text-gray-100 mb-1.5">Konfirmasi</h3>
+            <p id="app-confirm-message" class="text-xs sm:text-sm text-dark-1 leading-relaxed whitespace-pre-line break-words mb-5"></p>
+            <div class="flex gap-2.5">
+                <button type="button" id="app-confirm-cancel" class="flex-1 py-2.5 text-xs sm:text-sm font-bold text-dark-1 bg-dark-5 hover:bg-dark-4 rounded-xl transition-colors">
+                    Batal
+                </button>
+                <button type="button" id="app-confirm-ok" class="flex-1 py-2.5 text-xs sm:text-sm font-bold text-white bg-mantine-blue hover:bg-mantine-hover rounded-xl shadow-lg transition-all active:scale-95">
+                    Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div id="print-area" class="hidden"></div>
 
     <!-- Sinkronisasi UI Responsif Smartphone -->
@@ -1398,6 +1443,147 @@
 
             window.alert = function(message) {
                 window.showAppAlert(message);
+            };
+        })();
+
+        (function initCustomPromptModal() {
+            const modal = document.getElementById('app-prompt-modal');
+            const form = document.getElementById('app-prompt-form');
+            const titleEl = document.getElementById('app-prompt-title');
+            const msgEl = document.getElementById('app-prompt-message');
+            const inputEl = document.getElementById('app-prompt-input');
+            const cancelBtn = document.getElementById('app-prompt-cancel');
+            const okBtn = document.getElementById('app-prompt-ok');
+
+            if (!modal || !form || !inputEl) return;
+
+            let activeResolve = null;
+
+            function closePrompt(value) {
+                if (!activeResolve) return;
+                modal.classList.add('hidden');
+                const done = activeResolve;
+                activeResolve = null;
+                done(value);
+            }
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                closePrompt(inputEl.value.trim());
+            });
+
+            cancelBtn?.addEventListener('click', () => closePrompt(null));
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closePrompt(null);
+            });
+            document.addEventListener('keydown', (e) => {
+                if (!modal.classList.contains('hidden') && e.key === 'Escape') {
+                    e.preventDefault();
+                    closePrompt(null);
+                }
+            });
+
+            window.showAppPrompt = function({
+                title = 'Input Data',
+                message = '',
+                placeholder = '',
+                defaultValue = '',
+                confirmText = 'Simpan'
+            } = {}) {
+                return new Promise((resolve) => {
+                    activeResolve = resolve;
+                    if (titleEl) titleEl.textContent = title;
+                    if (msgEl) msgEl.textContent = message;
+                    inputEl.placeholder = placeholder;
+                    inputEl.value = defaultValue;
+                    if (okBtn) okBtn.textContent = confirmText;
+
+                    modal.classList.remove('hidden');
+                    setTimeout(() => {
+                        inputEl.focus();
+                        inputEl.select();
+                    }, 50);
+                });
+            };
+        })();
+
+        (function initCustomConfirmModal() {
+            const modal = document.getElementById('app-confirm-modal');
+            const iconWrap = document.getElementById('app-confirm-icon-wrap');
+            const iconSvg = document.getElementById('app-confirm-icon');
+            const titleEl = document.getElementById('app-confirm-title');
+            const msgEl = document.getElementById('app-confirm-message');
+            const cancelBtn = document.getElementById('app-confirm-cancel');
+            const okBtn = document.getElementById('app-confirm-ok');
+
+            if (!modal || !cancelBtn || !okBtn) return;
+
+            let activeResolve = null;
+
+            const themes = {
+                danger: {
+                    wrap: 'w-12 h-12 rounded-2xl mx-auto mb-3.5 flex items-center justify-center bg-red-500/15 text-red-500',
+                    btn: 'flex-1 py-2.5 text-xs sm:text-sm font-bold text-white bg-red-600 hover:bg-red-500 rounded-xl shadow-lg transition-all active:scale-95',
+                    icon: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>'
+                },
+                warning: {
+                    wrap: 'w-12 h-12 rounded-2xl mx-auto mb-3.5 flex items-center justify-center bg-amber-500/15 text-amber-500',
+                    btn: 'flex-1 py-2.5 text-xs sm:text-sm font-bold text-white bg-amber-600 hover:bg-amber-500 rounded-xl shadow-lg transition-all active:scale-95',
+                    icon: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>'
+                },
+                info: {
+                    wrap: 'w-12 h-12 rounded-2xl mx-auto mb-3.5 flex items-center justify-center bg-mantine-blue/15 text-mantine-blue',
+                    btn: 'flex-1 py-2.5 text-xs sm:text-sm font-bold text-white bg-mantine-blue hover:bg-mantine-hover rounded-xl shadow-lg transition-all active:scale-95',
+                    icon: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>'
+                }
+            };
+
+            function closeConfirm(result) {
+                if (!activeResolve) return;
+                modal.classList.add('hidden');
+                const done = activeResolve;
+                activeResolve = null;
+                done(result);
+            }
+
+            okBtn.addEventListener('click', () => closeConfirm(true));
+            cancelBtn.addEventListener('click', () => closeConfirm(false));
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeConfirm(false);
+            });
+            document.addEventListener('keydown', (e) => {
+                if (modal.classList.contains('hidden')) return;
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeConfirm(false);
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    closeConfirm(true);
+                }
+            });
+
+            window.showAppConfirm = function({
+                title = 'Konfirmasi',
+                message = '',
+                confirmText = 'Lanjutkan',
+                cancelText = 'Batal',
+                variant = 'warning'
+            } = {}) {
+                return new Promise((resolve) => {
+                    activeResolve = resolve;
+                    const cfg = themes[variant] || themes.warning;
+
+                    iconWrap.className = cfg.wrap;
+                    iconSvg.innerHTML = cfg.icon;
+                    titleEl.textContent = title;
+                    msgEl.textContent = message;
+                    okBtn.textContent = confirmText;
+                    okBtn.className = cfg.btn;
+                    cancelBtn.textContent = cancelText;
+
+                    modal.classList.remove('hidden');
+                    setTimeout(() => cancelBtn.focus(), 40);
+                });
             };
         })();
     </script>
