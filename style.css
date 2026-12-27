@@ -306,6 +306,29 @@ html[data-theme="light-blue"] input[type="file"]::file-selector-button {
     #gudang-form-card.mobile-gudang-open {
         display: block !important;
     }
+
+    /* Panel Sesi & Pencarian Kasir dapat dibuka-tutup di Smartphone */
+    #kasir-top-controls[data-show-shift="false"] #shift-status-widget {
+        display: none !important;
+    }
+    #kasir-top-controls[data-show-search="false"] #kasir-search-box {
+        display: none !important;
+    }
+    #kasir-top-controls[data-show-shift="false"][data-show-search="false"] {
+        display: none !important;
+    }
+
+    /* Kategori kasir tetap 1 baris horizontal ramping agar produk tidak tenggelam */
+    #kasir-categories {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        padding-bottom: 0.375rem !important;
+        margin-bottom: 0.5rem !important;
+    }
+    #kasir-categories button {
+        padding: 0.42rem 0.75rem !important;
+        font-size: 11px !important;
+    }
 }
 
 @media (min-width: 768px) {
