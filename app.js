@@ -2354,3 +2354,27 @@ function updateNavStoreSubtitle(namaToko) {
 // Tampilkan langsung nama toko dari cache saat halaman pertama dibuka
 const cachedStore = localStorage.getItem('pos_cached_store_name');
 if (cachedStore) updateNavStoreSubtitle(cachedStore);
+
+function initSearchClearButtons() {
+    document.querySelectorAll('[data-clear-target]').forEach((btn) => {
+        const input = document.getElementById(btn.dataset.clearTarget);
+        if (!input) return;
+
+        const toggleClearBtn = () => {
+            btn.classList.toggle('hidden', input.value.length === 0);
+        };
+
+        input.addEventListener('input', toggleClearBtn);
+
+        btn.addEventListener('click', () => {
+            input.value = '';
+            toggleClearBtn();
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.focus();
+        });
+
+        toggleClearBtn();
+    });
+}
+
+initSearchClearButtons();
