@@ -41,7 +41,7 @@ const SVG_ICONS = {
 // 1. VARIABEL GLOBAL & STATE APLIKASI
 // ==========================================
 let globalSettings = {
-    namaToko: "TOKO MODERN POS", alamatToko: "Jl. Teknologi No.123", footerStruk: "TERIMA KASIH!",
+    namaToko: "TOKO MODERN", alamatToko: "Jl. Teknologi No.123", footerStruk: "TERIMA KASIH!",
     pinAdmin: "123456", batasStok: 5, kelipatanPoin: 10000, tema: "dark", printerSize: 32,
     showExport: true, payNonCash: true, payKasbon: true, showMember: true, showVoucher: true, showHoldBill: true,
     pajakPersen: 0, serviceChargePersen: 0,
@@ -359,7 +359,7 @@ window.resetPaymentUI = function() {
         if (b) b.className = "py-2.5 text-[11px] font-bold text-dark-1 hover:text-gray-100 bg-transparent border border-dark-4 rounded-md transition-all";
     });
     const btnSplit = document.getElementById('pay-method-split');
-    if (btnSplit) btnSplit.className = "w-full py-2.5 mb-4 text-[11px] font-bold text-mantine-blue bg-mantine-blue/10 hover:bg-mantine-blue/20 border border-mantine-blue/30 rounded-lg transition-all";
+    if (btnSplit) btnSplit.className = "w-full py-2.5 mb-3 text-[11px] font-bold text-mantine-blue bg-mantine-blue/10 hover:bg-mantine-blue/20 border border-mantine-blue/30 rounded-lg flex items-center justify-center gap-1.5 transition-all";
     document.getElementById('cash-paid')?.classList.add('hidden');
     document.getElementById('noncash-ref')?.classList.add('hidden');
     document.getElementById('quick-cash-zone')?.classList.add('hidden');
@@ -398,7 +398,7 @@ window.simpanSplitPayment = function() {
     selectedPaymentMethod = "Split";
     splitDetails = { method1, amount1: amt1, method2, amount2: amt2, kembalian: 0 };
     const btnSplit = document.getElementById('pay-method-split');
-    if (btnSplit) btnSplit.className = "w-full py-2.5 mb-4 text-[11px] font-bold text-white bg-mantine-blue rounded-lg transition-all shadow";
+    if (btnSplit) btnSplit.className = "w-full py-2.5 mb-3 text-[11px] font-bold text-white bg-mantine-blue rounded-lg flex items-center justify-center gap-1.5 transition-all shadow";
     const kembalianInfo = document.getElementById('kembalian-info'), kembalianNilai = document.getElementById('kembalian-nilai');
     if (kembalianInfo) kembalianInfo.classList.remove('hidden');
     if (kembalianNilai) {
@@ -1145,16 +1145,19 @@ window.showActiveMemberUI = function() {
 window.switchCartTab = (tabName) => {
     const paneList = document.getElementById('cart-pane-list'), panePay = document.getElementById('cart-pane-pay');
     const btnList = document.getElementById('tab-cart-list-btn'), btnPay = document.getElementById('tab-cart-pay-btn');
+    const activeClass = "flex-1 py-3 md:py-2.5 text-[11px] uppercase tracking-wider font-bold text-mantine-blue border-b-2 border-mantine-blue flex items-center justify-center gap-1.5 transition-colors focus:outline-none";
+    const inactiveClass = "flex-1 py-3 md:py-2.5 text-[11px] uppercase tracking-wider font-bold text-dark-2 border-b-2 border-transparent hover:text-gray-200 flex items-center justify-center gap-1.5 transition-colors focus:outline-none";
+
     if (tabName === 'list') {
         paneList?.classList.remove('hidden'); paneList?.classList.add('flex');
         panePay?.classList.add('hidden'); panePay?.classList.remove('flex');
-        if (btnList) btnList.className = "flex-1 py-2.5 text-[11px] uppercase tracking-wider font-bold text-mantine-blue border-b-2 border-mantine-blue transition-colors focus:outline-none";
-        if (btnPay) btnPay.className = "flex-1 py-2.5 text-[11px] uppercase tracking-wider font-bold text-dark-2 border-b-2 border-transparent hover:text-gray-200 transition-colors focus:outline-none";
+        if (btnList) btnList.className = activeClass;
+        if (btnPay) btnPay.className = inactiveClass;
     } else {
         panePay?.classList.remove('hidden'); panePay?.classList.add('flex');
         paneList?.classList.add('hidden'); paneList?.classList.remove('flex');
-        if (btnPay) btnPay.className = "flex-1 py-2.5 text-[11px] uppercase tracking-wider font-bold text-mantine-blue border-b-2 border-mantine-blue transition-colors focus:outline-none";
-        if (btnList) btnList.className = "flex-1 py-2.5 text-[11px] uppercase tracking-wider font-bold text-dark-2 border-b-2 border-transparent hover:text-gray-200 transition-colors focus:outline-none";
+        if (btnPay) btnPay.className = activeClass;
+        if (btnList) btnList.className = inactiveClass;
         if (selectedPaymentMethod === 'Tunai') setTimeout(() => document.getElementById('cash-paid')?.focus(), 100);
     }
 };
