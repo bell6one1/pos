@@ -1,19 +1,18 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#1A1B1E">
-    <title>POS Modern Pro</title>
+    <meta name="theme-color" content="#0f1115">
+    <title>POSPRO - Point of Sale Enterprise</title>
     <link rel="icon" type="image/x-icon" href="favicon.ico">
-    
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    
-    <link rel="stylesheet" href="./style.css">
 
+    <link rel="stylesheet" href="./style.css">
     <style id="dynamic-theme"></style>
 
     <script>
@@ -23,681 +22,896 @@
                 extend: {
                     fontFamily: { sans: ['Inter', 'sans-serif'] },
                     colors: {
-                        dark: { 
-                            0: '#C1C2C5', 1: '#A6A7AB', 2: '#909296', 3: '#5C5F66', 
-                            4: '#373A40', 5: '#2C2E33', 6: '#25262B', 7: '#1A1B1E', 
-                            8: '#141517', 9: '#101113' 
+                        dark: {
+                            0: '#E2E8F0', 1: '#CBD5E1', 2: '#8B95A5', 3: '#64748B',
+                            4: '#2C313D', 5: '#252A36', 6: '#171A21', 7: '#0F1115',
+                            8: '#1E222B', 9: '#090A0D'
                         },
-                        mantine: { blue: '#1971c2', hover: '#1864ab' }
+                        mantine: { blue: '#2563EB', hover: '#1D4ED8' }
                     }
                 }
             }
         }
     </script>
 </head>
-<body class="bg-dark-7 text-dark-0 font-sans antialiased min-h-[100dvh] selection:bg-mantine-blue selection:text-white overflow-x-hidden transition-colors duration-300">
+<body class="bg-dark-7 text-dark-0 font-sans antialiased min-h-[100dvh] selection:bg-mantine-blue selection:text-white overflow-x-hidden">
 
-    <div id="auth-loading" class="fixed inset-0 bg-dark-7/90 backdrop-blur-sm flex flex-col items-center justify-center z-[100] transition-colors duration-300">
-        <div class="w-8 h-8 border-[3px] border-mantine-blue border-t-transparent rounded-full animate-spin"></div>
-        <p class="text-sm text-dark-1 mt-4 font-medium tracking-wide">Menghubungkan ke sistem...</p>
-    </div>
-    
-    <div id="offline-indicator" class="hidden fixed top-0 left-0 w-full bg-red-600 text-white text-xs font-bold text-center py-1.5 z-[120] animate-pulse shadow-lg">
-        ⚠️ KONEKSI TERPUTUS - MODE OFFLINE AKTIF
+    <!-- Auth Loading Screen -->
+    <div id="auth-loading" class="fixed inset-0 bg-dark-7/95 backdrop-blur-md flex flex-col items-center justify-center z-[100]">
+        <div class="w-12 h-12 rounded-2xl bg-mantine-blue/15 border border-mantine-blue/30 flex items-center justify-center mb-4">
+            <div class="w-6 h-6 border-[2.5px] border-mantine-blue border-t-transparent rounded-full animate-spin"></div>
+        </div>
+        <p class="text-sm text-gray-100 font-semibold tracking-wide">Menghubungkan ke POSPRO...</p>
+        <p class="text-xs text-dark-2 mt-1">Memverifikasi sesi &amp; sinkronisasi data</p>
     </div>
 
-    <!-- Modal PIN -->
-    <div id="pin-modal" class="hidden fixed inset-0 bg-dark-9/90 backdrop-blur-md flex items-center justify-center z-[110] p-4">
-        <div class="bg-dark-6 p-6 sm:p-7 rounded-2xl shadow-2xl border border-red-900/50 w-full max-w-xs max-h-[90dvh] overflow-y-auto text-center relative transition-colors duration-300">
-            <div class="absolute top-0 left-0 w-full h-1 bg-red-600"></div>
-            <h3 class="text-lg font-black text-red-400 mb-1 uppercase tracking-widest">Otorisasi Admin</h3>
-            <p class="text-xs text-dark-1 mb-5">Masukkan PIN otorisasi.</p>
-            <input type="password" inputmode="numeric" id="auth-pin-input" maxlength="6" placeholder="••••••" class="w-full px-4 py-3 text-center tracking-[0.75em] text-2xl font-black bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none mb-5 focus:border-red-500 focus:ring-1 focus:ring-red-500 transition-colors">
-            <div class="flex gap-2">
-                <button type="button" onclick="document.getElementById('pin-modal').classList.add('hidden'); document.getElementById('auth-pin-input').value=''; window.itemAkanDihapus = null;" class="flex-1 py-3 text-xs font-bold text-dark-0 bg-dark-5 hover:bg-dark-4 rounded-xl transition-colors">Batal</button>
-                <button type="button" id="btn-verify-pin" class="flex-1 py-3 text-xs font-black bg-red-600 hover:bg-red-500 text-white rounded-xl shadow-lg transition-all">Verifikasi</button>
+    <!-- Offline Indicator -->
+    <div id="offline-indicator" class="hidden fixed top-0 left-0 w-full bg-red-600 text-white text-xs font-bold text-center py-2 px-4 z-[120] shadow-lg flex items-center justify-center gap-2">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/><path d="M5 13a10 10 0 0 1 5.24-2.76"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+        <span>KONEKSI TERPUTUS — MODE OFFLINE AKTIF</span>
+    </div>
+
+    <!-- Modal Otorisasi PIN -->
+    <div id="pin-modal" class="hidden fixed inset-0 bg-dark-9/80 backdrop-blur-md flex items-center justify-center z-[110] p-4">
+        <div class="bg-dark-6 p-6 sm:p-7 rounded-2xl shadow-2xl border border-dark-4 w-full max-w-xs max-h-[90dvh] overflow-y-auto text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-500 to-rose-600"></div>
+            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-red-500/10 border border-red-500/25 flex items-center justify-center text-red-400">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+            </div>
+            <h3 class="text-base font-extrabold text-gray-100 tracking-tight">Otorisasi Admin</h3>
+            <p class="text-xs text-dark-2 mt-1 mb-5">Masukkan 6 digit PIN untuk melanjutkan.</p>
+            <input type="password" inputmode="numeric" id="auth-pin-input" maxlength="6" placeholder="••••••" class="w-full px-4 py-3 text-center tracking-[0.75em] text-2xl font-black bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none mb-5 focus:border-red-500 focus:ring-2 focus:ring-red-500/20">
+            <div class="flex gap-2.5">
+                <button type="button" onclick="document.getElementById('pin-modal').classList.add('hidden'); document.getElementById('auth-pin-input').value=''; window.itemAkanDihapus = null;" class="flex-1 py-3 text-xs font-bold text-dark-0 bg-dark-5 hover:bg-dark-4 rounded-xl">Batal</button>
+                <button type="button" id="btn-verify-pin" class="flex-1 py-3 text-xs font-bold bg-red-600 hover:bg-red-500 text-white rounded-xl shadow-lg">Verifikasi</button>
             </div>
         </div>
     </div>
 
     <!-- Modal Split Payment -->
-    <div id="split-modal" class="hidden fixed inset-0 bg-dark-9/90 backdrop-blur-md flex items-center justify-center z-[100] p-4">
-        <div class="bg-dark-6 p-5 sm:p-6 rounded-2xl shadow-2xl border border-mantine-blue/50 w-full max-w-sm max-h-[90dvh] overflow-y-auto transition-colors duration-300">
-            <div class="flex justify-between items-center mb-4 border-b border-dark-4 pb-3 gap-2">
-                <h3 class="text-sm font-bold text-gray-100 uppercase tracking-widest">🔀 Split Payment</h3>
-                <span id="split-total-tagihan" class="text-mantine-blue font-black text-base sm:text-lg">Rp 0</span>
+    <div id="split-modal" class="hidden fixed inset-0 bg-dark-9/80 backdrop-blur-md flex items-center justify-center z-[100] p-4">
+        <div class="bg-dark-6 p-5 sm:p-6 rounded-2xl shadow-2xl border border-dark-4 w-full max-w-sm max-h-[90dvh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4 border-b border-dark-4 pb-3.5 gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-mantine-blue/15 text-mantine-blue flex items-center justify-center">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                    </div>
+                    <h3 class="text-sm font-bold text-gray-100">Split Payment</h3>
+                </div>
+                <span id="split-total-tagihan" class="text-mantine-blue font-black text-base sm:text-lg tabular-nums">Rp 0</span>
             </div>
-            
-            <div class="space-y-4">
-                <div class="bg-dark-8 p-3 rounded-xl border border-dark-4 transition-colors duration-300">
-                    <label class="block text-[10px] font-bold text-dark-2 mb-1.5 uppercase">Pembayaran Pertama</label>
+
+            <div class="space-y-3.5">
+                <div class="bg-dark-8 p-3.5 rounded-xl border border-dark-4">
+                    <label class="block text-[11px] font-semibold text-dark-2 mb-2">Pembayaran Pertama</label>
                     <div class="flex gap-2">
-                        <select id="split-method-1" class="w-2/5 sm:w-1/3 bg-dark-7 border border-dark-4 rounded-lg px-2 py-2.5 text-xs text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                        <select id="split-method-1" class="w-2/5 sm:w-1/3 border border-dark-4 rounded-lg px-2.5 py-2.5 text-xs font-semibold outline-none focus:border-mantine-blue">
                             <option value="Tunai">Tunai</option><option value="QRIS">QRIS</option><option value="Debit">Debit</option>
                         </select>
-                        <input type="text" inputmode="numeric" id="split-amount-1" placeholder="Nominal Rp" class="flex-1 min-w-0 px-3 py-2.5 text-sm bg-dark-7 border border-dark-4 rounded-lg text-gray-100 font-bold outline-none focus:border-mantine-blue input-ribuan transition-colors">
+                        <input type="text" inputmode="numeric" id="split-amount-1" placeholder="Nominal Rp" class="flex-1 min-w-0 px-3 py-2.5 text-sm border border-dark-4 rounded-lg font-bold outline-none focus:border-mantine-blue input-ribuan tabular-nums">
                     </div>
                 </div>
 
-                <div class="bg-dark-8 p-3 rounded-xl border border-dark-4 transition-colors duration-300">
-                    <label class="block text-[10px] font-bold text-dark-2 mb-1.5 uppercase">Pembayaran Kedua</label>
+                <div class="bg-dark-8 p-3.5 rounded-xl border border-dark-4">
+                    <label class="block text-[11px] font-semibold text-dark-2 mb-2">Pembayaran Kedua (Otomatis)</label>
                     <div class="flex gap-2">
-                        <select id="split-method-2" class="w-2/5 sm:w-1/3 bg-dark-7 border border-dark-4 rounded-lg px-2 py-2.5 text-xs text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                        <select id="split-method-2" class="w-2/5 sm:w-1/3 border border-dark-4 rounded-lg px-2.5 py-2.5 text-xs font-semibold outline-none focus:border-mantine-blue">
                             <option value="QRIS">QRIS</option><option value="Tunai">Tunai</option><option value="Debit">Debit</option>
                         </select>
-                        <input type="text" inputmode="numeric" id="split-amount-2" placeholder="Nominal Kedua Rp" class="flex-1 min-w-0 px-3 py-2.5 text-sm bg-dark-7 border border-dark-4 rounded-lg text-gray-100 font-bold outline-none focus:border-mantine-blue input-ribuan transition-colors" readonly>
+                        <input type="text" inputmode="numeric" id="split-amount-2" placeholder="Nominal Kedua Rp" class="flex-1 min-w-0 px-3 py-2.5 text-sm border border-dark-4 rounded-lg font-bold outline-none input-ribuan tabular-nums opacity-85" readonly>
                     </div>
-                    <p id="split-warning" class="text-[10px] text-red-400 mt-2 font-bold hidden">Total bayar belum sesuai tagihan!</p>
+                    <p id="split-warning" class="text-[11px] text-red-400 mt-2 font-semibold hidden flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        <span>Total bayar belum sesuai tagihan!</span>
+                    </p>
                 </div>
             </div>
 
-            <div class="flex gap-2 mt-6">
-                <button type="button" id="btn-batal-split" class="flex-1 py-3 text-xs font-bold text-dark-0 bg-dark-5 hover:bg-dark-4 rounded-xl transition-colors">Batal</button>
+            <div class="flex gap-2.5 mt-6">
+                <button type="button" id="btn-batal-split" class="flex-1 py-3 text-xs font-bold text-dark-0 bg-dark-5 hover:bg-dark-4 rounded-xl">Batal</button>
                 <button type="button" id="btn-save-split" class="flex-1 py-3 text-xs font-bold bg-mantine-blue hover:bg-mantine-hover text-white rounded-xl shadow-lg">Terapkan Split</button>
             </div>
         </div>
     </div>
 
     <!-- Modal Bayar Piutang -->
-    <div id="bayar-piutang-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-[90] flex items-center justify-center p-4">
+    <div id="bayar-piutang-modal" class="hidden fixed inset-0 bg-dark-9/80 backdrop-blur-md z-[90] flex items-center justify-center p-4">
         <div class="bg-dark-6 p-6 rounded-2xl w-full max-w-sm max-h-[90dvh] overflow-y-auto border border-dark-4 shadow-2xl">
-            <h3 class="text-lg font-black text-gray-100 mb-2">Lunasi Cicilan</h3>
-            <p class="text-xs text-dark-2 mb-4">Pelanggan: <span id="piutang-member-name" class="font-bold text-mantine-blue"></span></p>
-            
-            <div class="bg-dark-8 p-3 rounded-xl border border-dark-4 mb-4">
-                <p class="text-[10px] text-dark-2 uppercase font-bold">Sisa Hutang</p>
-                <p id="piutang-member-hutang" class="text-lg font-black text-red-400">Rp 0</p>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/25 text-amber-500 flex items-center justify-center">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                </div>
+                <div>
+                    <h3 class="text-base font-extrabold text-gray-100">Lunasi Cicilan</h3>
+                    <p class="text-xs text-dark-2">Pelanggan: <span id="piutang-member-name" class="font-bold text-mantine-blue"></span></p>
+                </div>
             </div>
 
-            <label class="block text-xs font-bold text-gray-200 mb-1.5">Nominal Pembayaran (Tunai):</label>
-            <input type="text" inputmode="numeric" id="piutang-bayar-input" class="w-full bg-dark-8 text-gray-100 text-sm border border-dark-4 rounded-xl px-4 py-3 outline-none focus:border-mantine-blue mb-6 input-ribuan">
-            
-            <div class="flex gap-2">
-                <button id="btn-batal-piutang" class="flex-1 py-3 bg-dark-5 text-gray-300 font-bold text-xs rounded-xl hover:bg-dark-4">Batal</button>
-                <button id="btn-submit-piutang" class="flex-1 py-3 bg-mantine-blue text-white font-bold text-xs rounded-xl shadow-lg hover:bg-blue-600">Lunasi Cicilan</button>
+            <div class="bg-dark-8 p-3.5 rounded-xl border border-dark-4 mb-4 flex items-center justify-between">
+                <span class="text-xs text-dark-2 font-semibold">Sisa Hutang</span>
+                <span id="piutang-member-hutang" class="text-lg font-black text-red-400 tabular-nums">Rp 0</span>
+            </div>
+
+            <label class="block text-xs font-semibold text-gray-200 mb-1.5">Nominal Pembayaran (Tunai)</label>
+            <input type="text" inputmode="numeric" id="piutang-bayar-input" class="w-full text-sm font-bold border border-dark-4 rounded-xl px-4 py-3 outline-none focus:border-mantine-blue mb-6 input-ribuan tabular-nums">
+
+            <div class="flex gap-2.5">
+                <button id="btn-batal-piutang" class="flex-1 py-3 bg-dark-5 text-gray-200 font-bold text-xs rounded-xl hover:bg-dark-4">Batal</button>
+                <button id="btn-submit-piutang" class="flex-1 py-3 bg-mantine-blue text-white font-bold text-xs rounded-xl shadow-lg hover:bg-mantine-hover">Lunasi Cicilan</button>
             </div>
         </div>
     </div>
 
     <!-- Modal Shift -->
-    <div id="shift-modal" class="hidden fixed inset-0 bg-dark-9/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
-        <div class="bg-dark-6 p-6 sm:p-7 rounded-2xl shadow-2xl border border-dark-4 w-full max-w-sm max-h-[90dvh] overflow-y-auto transition-colors duration-300">
-            <h3 id="shift-modal-title" class="text-lg font-bold text-gray-100 mb-1">Mulai Shift Kasir</h3>
-            <form id="shift-form" class="space-y-5 mt-4">
-                <div>
-                    <label id="shift-input-label" class="block text-xs font-semibold text-dark-2 uppercase tracking-wider mb-2">Modal Laci Awal (Rp)</label>
-                    <input type="text" inputmode="numeric" id="shift-cash-input" required class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none focus:border-mantine-blue input-ribuan transition-colors">
+    <div id="shift-modal" class="hidden fixed inset-0 bg-dark-9/80 backdrop-blur-md flex items-center justify-center z-[80] p-4">
+        <div class="bg-dark-6 p-6 sm:p-7 rounded-2xl shadow-2xl border border-dark-4 w-full max-w-sm max-h-[90dvh] overflow-y-auto">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-10 h-10 rounded-xl bg-mantine-blue/15 border border-mantine-blue/25 text-mantine-blue flex items-center justify-center">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 </div>
-                <div class="flex gap-3 pt-2">
-                    <button type="button" id="btn-close-shift-modal" class="hidden flex-1 py-3 bg-dark-5 rounded-xl text-sm font-medium transition-colors">Batal</button>
-                    <button type="submit" id="btn-shift-submit" class="flex-1 py-3 bg-mantine-blue text-white rounded-xl text-sm font-medium">Buka Shift</button>
+                <h3 id="shift-modal-title" class="text-base font-extrabold text-gray-100">Mulai Shift Kasir</h3>
+            </div>
+            <form id="shift-form" class="space-y-5 mt-5">
+                <div>
+                    <label id="shift-input-label" class="block text-xs font-semibold text-dark-2 mb-2">Modal Laci Awal (Rp)</label>
+                    <input type="text" inputmode="numeric" id="shift-cash-input" required placeholder="0" class="w-full px-4 py-3 text-base font-bold border border-dark-4 rounded-xl outline-none focus:border-mantine-blue input-ribuan tabular-nums">
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" id="btn-close-shift-modal" class="hidden flex-1 py-3 bg-dark-5 hover:bg-dark-4 rounded-xl text-xs font-bold">Batal</button>
+                    <button type="submit" id="btn-shift-submit" class="flex-1 py-3 bg-mantine-blue hover:bg-mantine-hover text-white rounded-xl text-xs font-bold shadow-lg">Buka Shift</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- Modal Hold Bill -->
-    <div id="hold-modal" class="hidden fixed inset-0 bg-dark-9/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
-        <div class="bg-dark-6 p-5 sm:p-6 rounded-2xl shadow-2xl border border-dark-4 w-full max-w-md flex flex-col max-h-[85dvh] transition-colors duration-300">
-            <h3 class="text-lg font-bold text-gray-100 mb-1">Pesanan Tertunda (Hold Bill)</h3>
-            <div id="hold-bills-list" class="flex-1 overflow-y-auto space-y-3 pr-1 mt-4 no-scrollbar"></div>
-            <div class="mt-4 pt-3 border-t border-dark-4 flex justify-end transition-colors duration-300">
-                <button onclick="document.getElementById('hold-modal').classList.add('hidden')" class="px-5 py-2.5 text-xs font-bold bg-dark-5 hover:bg-dark-4 rounded-xl text-gray-100 transition-colors">Tutup</button>
+    <div id="hold-modal" class="hidden fixed inset-0 bg-dark-9/80 backdrop-blur-md flex items-center justify-center z-[80] p-4">
+        <div class="bg-dark-6 p-5 sm:p-6 rounded-2xl shadow-2xl border border-dark-4 w-full max-w-md flex flex-col max-h-[85dvh]">
+            <div class="flex items-center justify-between pb-3 border-b border-dark-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-500 flex items-center justify-center">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                    </div>
+                    <h3 class="text-sm font-extrabold text-gray-100">Pesanan Tertunda (Hold Bill)</h3>
+                </div>
+                <button onclick="document.getElementById('hold-modal').classList.add('hidden')" class="p-1.5 rounded-lg text-dark-2 hover:text-gray-100 hover:bg-dark-5" aria-label="Tutup">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div id="hold-bills-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1 mt-4 no-scrollbar"></div>
+            <div class="mt-4 pt-3 border-t border-dark-4 flex justify-end">
+                <button onclick="document.getElementById('hold-modal').classList.add('hidden')" class="px-5 py-2.5 text-xs font-bold bg-dark-5 hover:bg-dark-4 rounded-xl text-gray-100">Tutup</button>
             </div>
         </div>
     </div>
 
     <!-- Modal Registrasi Member -->
-    <div id="member-modal" class="hidden fixed inset-0 bg-dark-9/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
-        <div class="bg-dark-6 p-6 rounded-2xl shadow-2xl border border-dark-4 w-full max-w-sm max-h-[90dvh] overflow-y-auto transition-colors duration-300">
-            <h3 class="text-lg font-bold text-gray-100 mb-4">Registrasi Member</h3>
+    <div id="member-modal" class="hidden fixed inset-0 bg-dark-9/80 backdrop-blur-md flex items-center justify-center z-[80] p-4">
+        <div class="bg-dark-6 p-6 rounded-2xl shadow-2xl border border-dark-4 w-full max-w-sm max-h-[90dvh] overflow-y-auto">
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-10 h-10 rounded-xl bg-mantine-blue/15 text-mantine-blue flex items-center justify-center">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                </div>
+                <div>
+                    <h3 class="text-base font-extrabold text-gray-100">Registrasi Member</h3>
+                    <p class="text-[11px] text-dark-2">Aktifkan diskon member &amp; akumulasi poin</p>
+                </div>
+            </div>
             <form id="member-form" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-dark-2 uppercase mb-1">Nomor HP</label>
-                    <input type="text" inputmode="numeric" id="member-reg-phone" required class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none transition-colors">
+                    <label class="block text-xs font-semibold text-dark-2 mb-1.5">Nomor HP</label>
+                    <input type="text" inputmode="numeric" id="member-reg-phone" required class="w-full px-4 py-3 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-dark-2 uppercase mb-1">Nama Lengkap</label>
-                    <input type="text" id="member-reg-name" required class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none transition-colors">
+                    <label class="block text-xs font-semibold text-dark-2 mb-1.5">Nama Lengkap</label>
+                    <input type="text" id="member-reg-name" required class="w-full px-4 py-3 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                 </div>
-                <div class="flex gap-2 pt-2">
-                    <button type="button" onclick="document.getElementById('member-modal').classList.add('hidden')" class="flex-1 py-3 text-xs font-bold bg-dark-5 border border-dark-4 rounded-xl transition-colors">Batal</button>
-                    <button type="submit" id="btn-submit-member" class="flex-1 py-3 text-xs font-bold bg-mantine-blue text-white rounded-xl">Daftarkan Member</button>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="document.getElementById('member-modal').classList.add('hidden')" class="flex-1 py-3 text-xs font-bold bg-dark-5 hover:bg-dark-4 border border-dark-4 rounded-xl">Batal</button>
+                    <button type="submit" id="btn-submit-member" class="flex-1 py-3 text-xs font-bold bg-mantine-blue hover:bg-mantine-hover text-white rounded-xl shadow-lg">Daftarkan</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- Login Screen -->
-    <div id="login-screen" class="hidden fixed inset-0 bg-dark-7 flex items-center justify-center z-[90] p-4 transition-colors duration-300">
-        <div class="bg-dark-6 p-7 sm:p-8 rounded-2xl shadow-2xl border border-dark-4 w-full max-w-sm transition-colors duration-300">
-            <div class="text-center mb-8">
+    <div id="login-screen" class="hidden fixed inset-0 bg-dark-7 flex items-center justify-center z-[90] p-4">
+        <div class="bg-dark-6 p-7 sm:p-8 rounded-2xl shadow-2xl border border-dark-4 w-full max-w-sm">
+            <div class="flex flex-col items-center text-center mb-7">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-black text-xl shadow-lg shadow-blue-600/30 mb-3">
+                    P
+                </div>
                 <h1 class="text-2xl font-black text-gray-100 tracking-tight">POS<span class="text-mantine-blue">PRO</span></h1>
-                <p class="text-xs text-dark-2 mt-1">Masuk ke akun kasir atau admin</p>
+                <p class="text-xs text-dark-2 mt-1">Masuk ke akun kasir atau administrator</p>
             </div>
-            <form id="login-form" class="space-y-5">
+            <form id="login-form" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-dark-2 mb-2">Email</label>
-                    <input type="email" id="login-email" required class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                    <label class="block text-xs font-semibold text-dark-2 mb-1.5">Email</label>
+                    <input type="email" id="login-email" required placeholder="nama@toko.com" class="w-full px-4 py-3 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-dark-2 mb-2">Sandi</label>
-                    <input type="password" id="login-password" required class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                    <label class="block text-xs font-semibold text-dark-2 mb-1.5">Kata Sandi</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-4 py-3 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                 </div>
-                <button type="submit" id="btn-login-submit" class="w-full py-3.5 mt-2 bg-mantine-blue hover:bg-mantine-hover text-white font-bold text-sm rounded-xl transition-colors shadow-lg">Masuk</button>
+                <button type="submit" id="btn-login-submit" class="w-full py-3.5 mt-2 bg-mantine-blue hover:bg-mantine-hover text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2">
+                    <span>Masuk ke Sistem</span>
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
             </form>
         </div>
     </div>
 
     <!-- Backdrop Mobile Cart Drawer -->
-    <div id="mobile-cart-backdrop" onclick="window.closeMobileCart()" class="hidden mobile-only fixed inset-0 bg-black/70 backdrop-blur-xs z-[65]"></div>
+    <div id="mobile-cart-backdrop" onclick="window.closeMobileCart()" class="hidden mobile-only fixed inset-0 bg-black/65 backdrop-blur-xs z-[65]"></div>
 
-    <!-- App Screen -->
+    <!-- Main Application Screen -->
     <div id="app-screen" class="hidden">
-        
-        <!-- Top Navigation -->
-        <nav class="bg-dark-7 border-b border-dark-4 sticky top-0 z-50 transition-colors duration-300">
+
+        <!-- Top Navigation Bar -->
+        <nav class="pos-navbar sticky top-0 z-50">
             <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-                <div class="flex justify-between h-14 md:h-16 items-center gap-2">
-                    <!-- Brand Header Khusus Dasktop-->
-                    <div class="max-md:hidden flex items-center gap-2.5 shrink-0 pr-4 border-r border-dark-4">
-                        <div class="w-9 h-9 rounded-xl bg-mantine-blue flex items-center justify-center text-white font-black text-base shadow-lg shadow-blue-900/30 shrink-0">
+                <div class="flex justify-between h-14 md:h-16 items-center gap-2 lg:gap-4">
+
+                    <!-- Brand Logo Khusus Desktop -->
+                    <div class="max-md:hidden flex items-center gap-3 shrink-0 pr-4 border-r border-dark-4">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-black text-base shadow-md shadow-blue-600/25 shrink-0">
                             P
                         </div>
                         <div class="flex flex-col leading-tight">
-                            <div class="flex items-center gap-2">
-                                <span class="font-extrabold tracking-tight text-gray-100 text-base">POS<span class="text-mantine-blue">PRO</span></span>
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-black tracking-tight text-gray-100 text-[15px]">POS<span class="text-mantine-blue">PRO</span></span>
+                                <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-md bg-mantine-blue/15 text-mantine-blue border border-mantine-blue/30">v2.1</span>
                             </div>
-                            <span id="nav-store-subtitle" class="text-[10px] text-dark-2 font-medium truncate max-w-[140px]">Toko Nur Alam</span>
+                            <span id="nav-store-subtitle" class="text-[11px] text-dark-2 font-medium truncate max-w-[145px]">TOKO MODERN POS</span>
                         </div>
                     </div>
 
                     <!-- Brand Header Khusus Smartphone -->
-                    <div class="mobile-only flex items-center gap-2 min-w-0">
-                        <span class="text-base font-black text-gray-100 tracking-tight shrink-0">POS<span class="text-mantine-blue">PRO</span></span>
-                        <span id="mobile-active-tab-label" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-dark-8 border border-dark-4 text-dark-1 truncate">Kasir</span>
+                    <div class="mobile-only flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-black text-sm shadow-sm shrink-0">
+                            P
+                        </div>
+                        <div class="min-w-0 leading-tight">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-sm font-black text-gray-100 tracking-tight shrink-0">POS<span class="text-mantine-blue">PRO</span></span>
+                                <span id="mobile-active-tab-label" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-mantine-blue/15 text-mantine-blue truncate">Kasir</span>
+                            </div>
+                            <span id="mobile-store-subtitle" class="block text-[10px] text-dark-2 font-medium truncate max-w-[155px]">TOKO MODERN POS</span>
+                        </div>
                     </div>
 
                     <!-- Tabs Navigasi Desktop -->
-                    <div class="desktop-only flex h-full space-x-1 lg:space-x-2 pt-2 overflow-x-auto no-scrollbar">
-                        <button id="tab-dashboard-btn" class="nav-tab border-b-2 border-mantine-blue text-mantine-blue px-3 text-sm font-medium h-full flex items-center gap-2 shrink-0">📊 Dashboard</button>
-                        <button id="tab-kasir-btn" class="nav-tab border-b-2 border-transparent text-dark-1 px-3 text-sm font-medium h-full flex items-center gap-2 shrink-0">🎯 Kasir</button>
-                        <button id="tab-gudang-btn" class="nav-tab border-b-2 border-transparent text-dark-1 px-3 text-sm font-medium h-full flex items-center gap-2 shrink-0">📦 Gudang</button>
-                        <button id="tab-pemasok-btn" class="nav-tab border-b-2 border-transparent text-dark-1 px-3 text-sm font-medium h-full flex items-center gap-2 shrink-0">🚚 Pemasok</button>
-                        <button id="tab-piutang-btn" class="nav-tab border-b-2 border-transparent text-dark-1 px-3 text-sm font-medium h-full flex items-center gap-2 text-amber-500 shrink-0">💳 Kasbon</button>
-                        <button id="tab-riwayat-btn" class="nav-tab border-b-2 border-transparent text-dark-1 px-3 text-sm font-medium h-full flex items-center gap-2 shrink-0">🧾 Riwayat</button>
-                        <button id="tab-pengaturan-btn" class="nav-tab border-b-2 border-transparent text-dark-1 px-3 text-sm font-medium h-full flex items-center gap-2 shrink-0 hidden">⚙️ Pengaturan</button>
+                    <div class="desktop-only flex-1 flex h-full items-end space-x-1 pt-1.5 overflow-x-auto no-scrollbar">
+                        <button id="tab-dashboard-btn" class="nav-tab border-b-2 border-mantine-blue text-mantine-blue px-3 lg:px-3.5 text-[13px] font-medium h-full flex items-center gap-2 shrink-0 hover:text-gray-100">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                            <span>Dashboard</span>
+                        </button>
+                        <button id="tab-kasir-btn" class="nav-tab border-b-2 border-transparent text-dark-1 px-3 lg:px-3.5 text-[13px] font-medium h-full flex items-center gap-2 shrink-0 hover:text-gray-100">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                            <span>Kasir</span>
+                        </button>
+                        <button id="tab-gudang-btn" class="nav-tab border-b-2 border-transparent text-dark-1 px-3 lg:px-3.5 text-[13px] font-medium h-full flex items-center gap-2 shrink-0 hover:text-gray-100">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                            <span>Gudang</span>
+                        </button>
+                        <button id="tab-pemasok-btn" class="nav-tab border-b-2 border-transparent text-dark-1 px-3 lg:px-3.5 text-[13px] font-medium h-full flex items-center gap-2 shrink-0 hover:text-gray-100">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                            <span>Pemasok</span>
+                        </button>
+                        <button id="tab-piutang-btn" class="nav-tab border-b-2 border-transparent text-dark-1 px-3 lg:px-3.5 text-[13px] font-medium h-full flex items-center gap-2 shrink-0 hover:text-amber-500">
+                            <svg class="w-4 h-4 shrink-0 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                            <span>Kasbon</span>
+                        </button>
+                        <button id="tab-riwayat-btn" class="nav-tab border-b-2 border-transparent text-dark-1 px-3 lg:px-3.5 text-[13px] font-medium h-full flex items-center gap-2 shrink-0 hover:text-gray-100">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>
+                            <span>Riwayat</span>
+                        </button>
+                        <button id="tab-pengaturan-btn" class="nav-tab border-b-2 border-transparent text-dark-1 px-3 lg:px-3.5 text-[13px] font-medium h-full flex items-center gap-2 shrink-0 hover:text-gray-100 hidden">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <span>Pengaturan</span>
+                        </button>
                     </div>
 
-                    <!-- Aksi Kanan (Printer & Keluar) -->
-                    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                        <button id="btn-connect-printer" class="px-2.5 sm:px-3 py-1.5 text-xs font-bold text-dark-1 bg-dark-8 border border-dark-4 hover:bg-dark-6 rounded-lg transition-colors flex items-center gap-1.5" title="Koneksikan Printer Thermal Bluetooth">
-                            <span class="text-sm">🖨️</span> <span class="desktop-only">Printer BT</span>
+                    <!-- Aksi Kanan -->
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button id="btn-connect-printer" class="px-2.5 sm:px-3 py-2 text-xs font-semibold text-dark-1 bg-dark-8 border border-dark-4 hover:bg-dark-5 rounded-xl flex items-center gap-1.5" title="Koneksikan Printer Thermal Bluetooth">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                            <span class="desktop-only">Printer BT</span>
                         </button>
-                        <button id="btn-logout" class="px-2.5 sm:px-3 py-1.5 text-xs font-bold text-red-400 bg-red-950/20 border border-red-900/50 hover:bg-red-900/40 rounded-lg transition-colors">Keluar</button>
+                        <button id="btn-logout" class="px-2.5 sm:px-3 py-2 text-xs font-semibold text-red-400 bg-red-950/25 border border-red-900/40 hover:bg-red-900/40 rounded-xl flex items-center gap-1.5" title="Keluar dari Aplikasi">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                            <span class="hidden sm:inline">Keluar</span>
+                        </button>
                     </div>
                 </div>
             </div>
         </nav>
 
-        <main class="max-w-7xl mx-auto p-3 sm:p-6 lg:p-8 pb-24 md:pb-8">
-            
-            <!-- TAB DASHBOARD -->
+        <main class="max-w-7xl mx-auto p-3 sm:p-6 lg:p-7 pb-24 md:pb-8">
+
+            <!-- ================= TAB DASHBOARD ================= -->
             <div id="tab-dashboard" class="tab-content hidden space-y-5 sm:space-y-6">
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-                    <div class="bg-dark-6 p-4 sm:p-6 rounded-xl border border-dark-4 relative transition-colors duration-300">
-                        <span class="text-[10px] sm:text-xs font-bold text-dark-2 uppercase">Omset Kotor</span>
-                        <h3 id="dash-omset" class="text-lg sm:text-2xl font-extrabold text-gray-100 mt-1.5 sm:mt-2 truncate">Rp 0</h3>
+                    <div class="bg-dark-6 p-4 sm:p-5 rounded-2xl border border-dark-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[11px] font-semibold text-dark-2">Omset Kotor</span>
+                                <h3 id="dash-omset" class="text-lg sm:text-2xl font-extrabold text-gray-100 mt-1.5 truncate tabular-nums">Rp 0</h3>
+                            </div>
+                            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-500/15 text-mantine-blue flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+                            </div>
+                        </div>
                     </div>
-                    <div class="bg-dark-6 p-4 sm:p-6 rounded-xl border border-dark-4 relative shadow-[0_0_15px_rgba(74,222,128,0.05)] transition-colors duration-300">
-                        <span class="text-[10px] sm:text-xs font-bold text-green-500 uppercase">Laba Bersih</span>
-                        <h3 id="dash-profit" class="text-lg sm:text-2xl font-extrabold text-green-400 mt-1.5 sm:mt-2 truncate">Rp 0</h3>
+
+                    <div class="bg-dark-6 p-4 sm:p-5 rounded-2xl border border-dark-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[11px] font-semibold text-green-500">Laba Bersih</span>
+                                <h3 id="dash-profit" class="text-lg sm:text-2xl font-extrabold text-green-400 mt-1.5 truncate tabular-nums">Rp 0</h3>
+                            </div>
+                            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+                            </div>
+                        </div>
                     </div>
-                    <div class="bg-dark-6 p-4 sm:p-6 rounded-xl border border-dark-4 relative transition-colors duration-300">
-                        <span class="text-[10px] sm:text-xs font-bold text-dark-2 uppercase">Total Trx</span>
-                        <h3 id="dash-transaksi" class="text-lg sm:text-2xl font-extrabold text-gray-100 mt-1.5 sm:mt-2">0</h3>
+
+                    <div class="bg-dark-6 p-4 sm:p-5 rounded-2xl border border-dark-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[11px] font-semibold text-dark-2">Total Transaksi</span>
+                                <h3 id="dash-transaksi" class="text-lg sm:text-2xl font-extrabold text-gray-100 mt-1.5 tabular-nums">0</h3>
+                            </div>
+                            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>
+                            </div>
+                        </div>
                     </div>
-                    <div class="bg-dark-6 p-4 sm:p-6 rounded-xl border border-dark-4 relative transition-colors duration-300">
-                        <span class="text-[10px] sm:text-xs font-bold text-dark-2 uppercase">Terjual</span>
-                        <h3 id="dash-items" class="text-lg sm:text-2xl font-extrabold text-gray-100 mt-1.5 sm:mt-2">0</h3>
+
+                    <div class="bg-dark-6 p-4 sm:p-5 rounded-2xl border border-dark-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[11px] font-semibold text-dark-2">Item Terjual</span>
+                                <h3 id="dash-items" class="text-lg sm:text-2xl font-extrabold text-gray-100 mt-1.5 tabular-nums">0</h3>
+                            </div>
+                            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
-                    <div class="lg:col-span-2 bg-dark-6 p-4 sm:p-6 rounded-xl border border-dark-4 transition-colors duration-300">
-                        <h2 class="text-xs sm:text-sm font-bold text-gray-100 uppercase tracking-widest mb-4">Grafik 5 Terlaris</h2>
+                    <div class="lg:col-span-2 bg-dark-6 p-4 sm:p-6 rounded-2xl border border-dark-4">
+                        <div class="flex items-center gap-2.5 mb-4">
+                            <svg class="w-4 h-4 text-mantine-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                            <h2 class="text-xs sm:text-sm font-bold text-gray-100 uppercase tracking-wider">5 Produk Terlaris</h2>
+                        </div>
                         <div class="h-56 sm:h-64"><canvas id="chartProdukTerlaris"></canvas></div>
                     </div>
-                    
-                    <div id="admin-shift-log-section" class="bg-dark-6 p-4 sm:p-6 rounded-xl border border-dark-4 flex flex-col h-72 sm:h-80 transition-colors duration-300 hidden">
-                        <h2 class="text-xs sm:text-sm font-bold text-gray-100 uppercase tracking-widest mb-4">Audit & Log</h2>
-                        <div class="flex-1 overflow-y-auto pr-1 no-scrollbar">
+
+                    <div id="admin-shift-log-section" class="bg-dark-6 p-4 sm:p-6 rounded-2xl border border-dark-4 flex flex-col h-72 sm:h-80 hidden">
+                        <div class="flex items-center gap-2.5 mb-4">
+                            <svg class="w-4 h-4 text-mantine-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+                            <h2 class="text-xs sm:text-sm font-bold text-gray-100 uppercase tracking-wider">Audit &amp; Aktivitas</h2>
+                        </div>
+                        <div class="flex-1 overflow-y-auto pr-1 thin-scrollbar">
                             <table class="w-full text-left">
                                 <tbody id="audit-log-list" class="divide-y divide-dark-5"></tbody>
                             </table>
                         </div>
                     </div>
                 </div>
-                
-                <div class="bg-dark-6 p-4 sm:p-6 rounded-xl border border-dark-4 transition-colors duration-300">
-                    <h2 class="text-xs sm:text-sm font-bold text-gray-100 uppercase tracking-widest mb-4">Z-Report (Riwayat Shift Kasir)</h2>
+
+                <div class="bg-dark-6 p-4 sm:p-6 rounded-2xl border border-dark-4">
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <svg class="w-4 h-4 text-mantine-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <h2 class="text-xs sm:text-sm font-bold text-gray-100 uppercase tracking-wider">Z-Report (Riwayat Shift Kasir)</h2>
+                    </div>
                     <div class="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
                         <table class="w-full min-w-[540px] text-left border-collapse">
                             <thead>
-                                <tr class="border-b border-dark-4 text-[10px] uppercase tracking-wider text-dark-2 bg-dark-7">
-                                    <th class="px-4 sm:px-5 py-3 font-semibold whitespace-nowrap">Kasir / Buka</th>
+                                <tr class="border-b border-dark-4 text-[11px] uppercase tracking-wider text-dark-2 bg-dark-7">
+                                    <th class="px-4 sm:px-5 py-3 font-semibold whitespace-nowrap rounded-tl-xl">Kasir / Waktu Buka</th>
                                     <th class="px-4 sm:px-5 py-3 font-semibold whitespace-nowrap">Modal</th>
                                     <th class="px-4 sm:px-5 py-3 font-semibold whitespace-nowrap">Penjualan</th>
                                     <th class="px-4 sm:px-5 py-3 font-semibold whitespace-nowrap">Aktual Laci</th>
-                                    <th class="px-4 sm:px-5 py-3 font-semibold whitespace-nowrap">Selisih</th>
+                                    <th class="px-4 sm:px-5 py-3 font-semibold whitespace-nowrap rounded-tr-xl">Selisih / Status</th>
                                 </tr>
                             </thead>
-                            <tbody id="shift-log-list" class="divide-y divide-dark-5"></tbody>
+                            <tbody id="shift-log-list" class="divide-y divide-dark-5 tabular-nums"></tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
-            <!-- TAB KASIR -->
+            <!-- ================= TAB KASIR ================= -->
             <div id="tab-kasir" class="tab-content hidden">
-
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 items-start">
-                    
-                    <div class="md:col-span-7 lg:col-span-7 flex flex-col h-auto md:min-h-[calc(100dvh-10rem)] relative pb-20 md:pb-0">
-                        
+
+                    <div class="md:col-span-7 lg:col-span-7 xl:col-span-8 flex flex-col h-auto md:min-h-[calc(100dvh-10rem)] relative pb-20 md:pb-0">
                         <div class="flex flex-col-reverse md:flex-col xl:flex-row gap-3 mb-3 sm:mb-4 shrink-0 z-10">
-                            
-                            <div id="kasir-search-box" class="flex-1 bg-dark-6 p-3 sm:p-3.5 rounded-xl border border-dark-4 shadow-sm opacity-40 pointer-events-none transition-all duration-300">
+                            <div id="kasir-search-box" class="flex-1 bg-dark-6 p-3 rounded-2xl border border-dark-4 opacity-40 pointer-events-none">
                                 <div class="flex gap-2 h-full items-center">
-                                    <input type="text" id="kasir-search" placeholder="Cari / Scan Barcode..." class="w-full px-3.5 sm:px-4 py-2.5 bg-dark-8 border border-dark-4 rounded-xl text-gray-100 text-sm outline-none focus:border-mantine-blue transition-colors shadow-inner">
-                                    <button onclick="window.startVoiceSearchKasir()" id="btn-voice-search-kasir" class="px-3.5 sm:px-4 py-2.5 bg-dark-5 hover:bg-dark-4 text-white rounded-xl transition-colors text-lg flex items-center justify-center border border-dark-4 shrink-0" title="Cari dengan Suara">🎤</button>
+                                    <div class="relative flex-1">
+                                        <svg class="w-4 h-4 text-dark-2 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                        <input type="text" id="kasir-search" placeholder="Cari produk atau scan barcode..." class="w-full pl-10 pr-4 py-2.5 border border-dark-4 rounded-xl text-sm outline-none focus:border-mantine-blue">
+                                    </div>
+                                    <button onclick="window.startVoiceSearchKasir()" id="btn-voice-search-kasir" class="w-11 h-10 bg-dark-5 hover:bg-dark-4 text-gray-100 rounded-xl flex items-center justify-center border border-dark-4 shrink-0" title="Cari dengan Suara">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                                    </button>
                                 </div>
                             </div>
 
-                            <div id="shift-status-widget" class="xl:max-w-[24rem] w-full bg-dark-8 border border-dark-4 p-3.5 rounded-xl flex items-center justify-between transition-colors duration-300 shadow-sm">
-                                <div class="text-sm text-dark-1">Memuat status shift...</div>
+                            <div id="shift-status-widget" class="xl:max-w-[23rem] w-full bg-dark-6 border border-dark-4 p-3 rounded-2xl flex items-center justify-between">
+                                <div class="text-xs text-dark-2 font-medium">Memuat status shift...</div>
                             </div>
-
                         </div>
 
-                        <div id="kasir-core-content" class="opacity-40 pointer-events-none transition-all duration-300">
-                            <div id="kasir-categories" class="flex gap-2 overflow-x-auto no-scrollbar py-2 mb-2 items-center"></div>
-                            <div id="kasir-katalog" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4"></div>
+                        <div id="kasir-core-content" class="opacity-40 pointer-events-none">
+                            <div id="kasir-categories" class="flex gap-2 overflow-x-auto no-scrollbar pb-2.5 mb-2 items-center"></div>
+                            <div id="kasir-katalog" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3.5"></div>
                         </div>
                     </div>
 
-                    <!-- Keranjang: Sticky Right Panel di Desktop, Slide-Up Drawer di Smartphone -->
-                    <div class="md:col-span-5 lg:col-span-5 bg-dark-6 rounded-xl border border-dark-4 flex flex-col md:h-[calc(100dvh-5.5rem)] md:sticky md:top-[4.5rem] opacity-40 pointer-events-none transition-all duration-300 overflow-hidden" id="kasir-cart-content">
-                        <!-- Header Drawer Khusus Smartphone -->
+                    <!-- Panel Keranjang & Pembayaran -->
+                    <div class="md:col-span-5 lg:col-span-5 xl:col-span-4 bg-dark-6 rounded-2xl border border-dark-4 flex flex-col md:h-[calc(100dvh-5.5rem)] md:sticky md:top-[4.5rem] opacity-40 pointer-events-none overflow-hidden" id="kasir-cart-content">
                         <div class="mobile-only flex items-center justify-between px-4 py-3 bg-dark-8 border-b border-dark-4 shrink-0">
-                            <div class="flex items-center gap-2">
-                                <span class="w-8 h-1 rounded-full bg-dark-3 inline-block mr-1"></span>
-                                <span class="text-xs font-black text-gray-100 uppercase tracking-wider">Keranjang Kasir</span>
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-1 rounded-full bg-dark-3 inline-block"></span>
+                                <span class="text-xs font-extrabold text-gray-100 uppercase tracking-wider">Keranjang Kasir</span>
                             </div>
-                            <button type="button" onclick="window.closeMobileCart()" class="px-3 py-1.5 bg-dark-5 hover:bg-dark-4 text-gray-100 text-xs font-bold rounded-lg border border-dark-4">✕ Tutup</button>
+                            <button type="button" onclick="window.closeMobileCart()" class="px-3 py-1.5 bg-dark-5 hover:bg-dark-4 text-gray-100 text-xs font-bold rounded-lg border border-dark-4 flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                <span>Tutup</span>
+                            </button>
                         </div>
 
-                        <div class="flex bg-dark-7 border-b border-dark-4 shrink-0 transition-colors duration-300">
-                            <button id="tab-cart-list-btn" onclick="window.switchCartTab('list')" class="flex-1 py-3 md:py-2.5 text-[11px] uppercase tracking-wider font-bold text-mantine-blue border-b-2 border-mantine-blue transition-colors focus:outline-none">🛒 Pesanan</button>
-                            <button id="tab-cart-pay-btn" onclick="window.switchCartTab('pay')" class="flex-1 py-3 md:py-2.5 text-[11px] uppercase tracking-wider font-bold text-dark-2 border-b-2 border-transparent hover:text-gray-200 transition-colors focus:outline-none">💳 Pembayaran</button>
+                        <div class="flex bg-dark-7 border-b border-dark-4 shrink-0">
+                            <button id="tab-cart-list-btn" onclick="window.switchCartTab('list')" class="flex-1 py-3 md:py-2.5 text-[11px] uppercase tracking-wider font-bold text-mantine-blue border-b-2 border-mantine-blue flex items-center justify-center gap-1.5 focus:outline-none">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                                <span>Pesanan</span>
+                            </button>
+                            <button id="tab-cart-pay-btn" onclick="window.switchCartTab('pay')" class="flex-1 py-3 md:py-2.5 text-[11px] uppercase tracking-wider font-bold text-dark-2 border-b-2 border-transparent hover:text-gray-200 flex items-center justify-center gap-1.5 focus:outline-none">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                <span>Pembayaran</span>
+                            </button>
                         </div>
 
+                        <!-- Pane 1 -->
                         <div id="cart-pane-list" class="flex-1 flex flex-col min-h-0">
-                            <div class="flex justify-between items-center px-4 py-3 border-b border-dark-4 shrink-0 transition-colors duration-300">
-                                <h2 class="text-xs font-bold text-gray-100 uppercase tracking-widest">Detail Item</h2>
-                                <span id="cart-total-qty-badge" class="bg-mantine-blue text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow">0 Item</span>
+                            <div class="flex justify-between items-center px-4 py-3 border-b border-dark-4 shrink-0">
+                                <h2 class="text-xs font-bold text-gray-100 uppercase tracking-wider">Detail Item</h2>
+                                <span id="cart-total-qty-badge" class="bg-mantine-blue text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm tabular-nums">0 Item</span>
                             </div>
-                            <div class="flex-1 overflow-y-auto p-3 space-y-2 no-scrollbar relative" id="cart-list"></div>
-                            <div class="p-4 bg-dark-7 border-t border-dark-4 shrink-0 pb-safe transition-colors duration-300">
-                                <div class="flex justify-between text-xs font-bold text-dark-1 mb-1"><span>Subtotal:</span><span id="cart-subtotal">Rp 0</span></div>
-                                <div class="flex justify-between text-lg font-black text-mantine-blue mt-1 pt-1 border-t border-dark-4"><span>TOTAL:</span><span id="pane1-grand-total">Rp 0</span></div>
-                                <button onclick="window.switchCartTab('pay')" class="w-full mt-3 py-3.5 md:py-3 bg-mantine-blue hover:bg-mantine-hover text-white text-xs font-black uppercase tracking-widest rounded-xl shadow-lg transition-all">Lanjut Bayar ➔</button>
+                            <div class="flex-1 overflow-y-auto p-3 space-y-2.5 thin-scrollbar relative" id="cart-list"></div>
+                            <div class="p-4 bg-dark-7 border-t border-dark-4 shrink-0 pb-safe">
+                                <div class="flex justify-between text-xs font-semibold text-dark-2 mb-1 tabular-nums"><span>Subtotal</span><span id="cart-subtotal">Rp 0</span></div>
+                                <div class="flex justify-between text-lg font-black text-mantine-blue mt-1.5 pt-2 border-t border-dark-4 tabular-nums"><span>TOTAL</span><span id="pane1-grand-total">Rp 0</span></div>
+                                <button onclick="window.switchCartTab('pay')" class="w-full mt-3 py-3.5 md:py-3 bg-mantine-blue hover:bg-mantine-hover text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-lg flex items-center justify-center gap-2">
+                                    <span>Lanjut ke Pembayaran</span>
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                </button>
                             </div>
                         </div>
 
+                        <!-- Pane 2 -->
                         <div id="cart-pane-pay" class="flex-1 flex-col min-h-0 hidden">
-                            <div class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
-                                
-                                <div id="section-kasir-member" class="bg-dark-8 p-4 rounded-xl border border-dark-4 transition-colors duration-300">
+                            <div class="flex-1 overflow-y-auto p-3.5 space-y-3 thin-scrollbar">
+                                <div id="section-kasir-member" class="bg-dark-8 p-3.5 rounded-xl border border-dark-4">
                                     <div class="flex justify-between items-center mb-2">
-                                        <label class="text-[10px] font-bold text-dark-2 uppercase">Pelanggan</label>
-                                        <button id="btn-remove-member" class="hidden text-[10px] text-red-400 font-bold hover:underline">Hapus</button>
+                                        <label class="text-[11px] font-semibold text-dark-2 flex items-center gap-1.5">
+                                            <svg class="w-3.5 h-3.5 text-mantine-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                            <span>Pelanggan / Member</span>
+                                        </label>
+                                        <button id="btn-remove-member" class="hidden text-[11px] text-red-400 font-semibold hover:underline">Hapus</button>
                                     </div>
                                     <div id="member-select-zone" class="flex gap-2">
-                                        <input type="text" inputmode="numeric" id="member-search-input" placeholder="No. HP" class="w-full px-3 py-2.5 bg-dark-7 border border-dark-4 rounded-lg text-gray-100 text-xs outline-none focus:border-mantine-blue transition-colors">
-                                        <button id="btn-check-member" class="px-4 py-2.5 bg-dark-5 hover:bg-dark-4 text-white text-xs font-bold rounded-lg transition-colors shrink-0">Cari</button>
+                                        <input type="text" inputmode="numeric" id="member-search-input" placeholder="No. HP Member..." class="w-full px-3 py-2 border border-dark-4 rounded-lg text-xs outline-none focus:border-mantine-blue">
+                                        <button id="btn-check-member" class="px-3.5 py-2 bg-dark-5 hover:bg-dark-4 text-gray-100 text-xs font-bold rounded-lg shrink-0">Cari</button>
                                     </div>
                                     <div id="member-active-zone" class="hidden mt-1 p-2.5 bg-mantine-blue/10 border border-mantine-blue/30 rounded-lg">
                                         <p id="member-active-name" class="text-xs font-bold text-mantine-blue truncate"></p>
-                                        <p id="member-active-points" class="text-[10px] text-gray-300 mt-0.5"></p>
+                                        <p id="member-active-points" class="text-[11px] text-dark-1 mt-0.5 tabular-nums"></p>
                                     </div>
                                 </div>
 
-                                <div id="section-kasir-voucher" class="bg-dark-8 p-4 rounded-xl border border-dark-4 transition-colors duration-300">
-                                    <label class="block text-[10px] font-bold text-dark-2 mb-2 uppercase">Kode Voucher</label>
+                                <div id="section-kasir-voucher" class="bg-dark-8 p-3.5 rounded-xl border border-dark-4">
+                                    <label class="text-[11px] font-semibold text-dark-2 mb-2 flex items-center gap-1.5">
+                                        <svg class="w-3.5 h-3.5 text-pink-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+                                        <span>Kode Voucher</span>
+                                    </label>
                                     <div class="flex gap-2">
-                                        <input type="text" id="voucher-code" placeholder="KODE..." class="w-full px-3 py-2.5 bg-dark-7 border border-dark-4 rounded-lg text-gray-100 text-xs outline-none focus:border-mantine-blue uppercase transition-colors">
-                                        <button id="btn-apply-voucher" class="px-4 py-2.5 bg-pink-900/30 text-pink-400 hover:bg-pink-900/50 border border-pink-900/50 text-xs font-bold rounded-lg transition-colors shrink-0">Klaim</button>
+                                        <input type="text" id="voucher-code" placeholder="Masukkan kode..." class="w-full px-3 py-2 border border-dark-4 rounded-lg text-xs outline-none focus:border-mantine-blue uppercase">
+                                        <button id="btn-apply-voucher" class="px-3.5 py-2 bg-pink-900/30 text-pink-400 hover:bg-pink-900/50 border border-pink-900/40 text-xs font-bold rounded-lg shrink-0">Klaim</button>
                                     </div>
                                 </div>
 
-                                <div class="bg-dark-8 p-4 rounded-xl border border-dark-4 transition-colors duration-300">
-                                    <label class="block text-[10px] font-bold text-dark-2 mb-2 uppercase">Metode Pembayaran</label>
-                                    <div class="grid grid-cols-3 gap-2 mb-3">
-                                        <button id="pay-method-cash" class="py-3 md:py-2.5 text-[11px] font-bold bg-mantine-blue text-white rounded-md transition-all shadow">Tunai</button>
-                                        <button id="pay-method-noncash" class="py-3 md:py-2.5 text-[11px] font-bold text-dark-1 hover:text-gray-100 bg-transparent border border-dark-4 rounded-md transition-all">QRIS/Debit</button>
-                                        <button id="pay-method-kasbon" class="py-3 md:py-2.5 text-[11px] font-bold text-dark-1 hover:text-gray-100 bg-transparent border border-dark-4 rounded-md transition-all">Kasbon</button>
+                                <div class="bg-dark-8 p-3.5 rounded-xl border border-dark-4">
+                                    <label class="block text-[11px] font-semibold text-dark-2 mb-2">Metode Pembayaran</label>
+                                    <div class="grid grid-cols-3 gap-2 mb-2.5">
+                                        <button id="pay-method-cash" class="py-2.5 text-[11px] font-bold bg-mantine-blue text-white rounded-lg shadow-sm">Tunai</button>
+                                        <button id="pay-method-noncash" class="py-2.5 text-[11px] font-bold text-dark-1 hover:text-gray-100 bg-transparent border border-dark-4 rounded-lg">QRIS/Debit</button>
+                                        <button id="pay-method-kasbon" class="py-2.5 text-[11px] font-bold text-dark-1 hover:text-gray-100 bg-transparent border border-dark-4 rounded-lg">Kasbon</button>
                                     </div>
-                                    <button id="pay-method-split" class="w-full py-3 md:py-2.5 mb-4 text-[11px] font-bold text-mantine-blue bg-mantine-blue/10 hover:bg-mantine-blue/20 border border-mantine-blue/30 rounded-lg transition-all">🔀 Split Payment</button>
+                                    <button id="pay-method-split" class="w-full py-2.5 mb-3 text-[11px] font-bold text-mantine-blue bg-mantine-blue/10 hover:bg-mantine-blue/20 border border-mantine-blue/30 rounded-lg flex items-center justify-center gap-1.5">
+                                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                                        <span>Split Payment</span>
+                                    </button>
 
-                                    <input type="text" id="noncash-ref" placeholder="Ref/No. Trx (Opsional)" class="hidden w-full px-3 py-2.5 bg-dark-7 border border-dark-4 rounded-lg text-gray-100 text-xs outline-none focus:border-mantine-blue transition-colors">
-                                    <input type="text" inputmode="numeric" id="cash-paid" placeholder="Uang Diterima (Rp)" class="w-full px-4 py-3 bg-dark-7 border border-dark-4 rounded-xl text-gray-100 text-sm font-bold outline-none focus:border-green-500 input-ribuan transition-colors">
-                                    
+                                    <input type="text" id="noncash-ref" placeholder="Ref / No. Transaksi (Opsional)" class="hidden w-full px-3 py-2.5 border border-dark-4 rounded-xl text-xs outline-none focus:border-mantine-blue">
+                                    <input type="text" inputmode="numeric" id="cash-paid" placeholder="Uang Diterima (Rp)" class="w-full px-3.5 py-2.5 border border-dark-4 rounded-xl text-sm font-bold outline-none focus:border-green-500 input-ribuan tabular-nums">
+
                                     <div id="quick-cash-zone" class="grid grid-cols-4 gap-1.5 mt-2.5">
-                                        <button onclick="window.setQuickCash('pas')" class="py-2.5 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] md:text-[10px] font-bold rounded text-gray-200 transition-colors">Uang Pas</button>
-                                        <button onclick="window.setQuickCash(5000)" class="py-2.5 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] md:text-[10px] font-bold rounded text-gray-200 transition-colors">5K</button>
-                                        <button onclick="window.setQuickCash(10000)" class="py-2.5 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] md:text-[10px] font-bold rounded text-gray-200 transition-colors">10K</button>
-                                        <button onclick="window.setQuickCash(20000)" class="py-2.5 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] md:text-[10px] font-bold rounded text-gray-200 transition-colors">20K</button>
-                                        <button onclick="window.setQuickCash(50000)" class="py-2.5 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] md:text-[10px] font-bold rounded text-gray-200 transition-colors">50K</button>
-                                        <button onclick="window.setQuickCash(75000)" class="py-2.5 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] md:text-[10px] font-bold rounded text-gray-200 transition-colors">75K</button>
-                                        <button onclick="window.setQuickCash(100000)" class="py-2.5 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] md:text-[10px] font-bold rounded text-gray-200 transition-colors">100K</button>
-                                        <button onclick="window.setQuickCash('clear')" class="py-2.5 md:py-1.5 bg-red-950/30 text-red-400 hover:bg-red-900/50 text-[11px] md:text-[10px] font-bold rounded transition-colors">C</button>
+                                        <button onclick="window.setQuickCash('pas')" class="py-2 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] font-bold rounded-lg text-gray-200">Pas</button>
+                                        <button onclick="window.setQuickCash(5000)" class="py-2 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] font-bold rounded-lg text-gray-200 tabular-nums">5K</button>
+                                        <button onclick="window.setQuickCash(10000)" class="py-2 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] font-bold rounded-lg text-gray-200 tabular-nums">10K</button>
+                                        <button onclick="window.setQuickCash(20000)" class="py-2 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] font-bold rounded-lg text-gray-200 tabular-nums">20K</button>
+                                        <button onclick="window.setQuickCash(50000)" class="py-2 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] font-bold rounded-lg text-gray-200 tabular-nums">50K</button>
+                                        <button onclick="window.setQuickCash(75000)" class="py-2 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] font-bold rounded-lg text-gray-200 tabular-nums">75K</button>
+                                        <button onclick="window.setQuickCash(100000)" class="py-2 md:py-1.5 bg-dark-5 hover:bg-dark-4 text-[11px] font-bold rounded-lg text-gray-200 tabular-nums">100K</button>
+                                        <button onclick="window.setQuickCash('clear')" class="py-2 md:py-1.5 bg-red-950/30 text-red-400 hover:bg-red-900/50 text-[11px] font-bold rounded-lg">C</button>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="p-4 bg-dark-7 border-t border-dark-4 shrink-0 pb-safe transition-colors duration-300">
-                                <div id="cart-tax-zone" class="hidden flex justify-between text-xs font-semibold text-dark-1 mb-1">
-                                    <span>Pajak (<span id="cart-tax-rate-display">0</span>%):</span><span id="cart-tax-amount">+Rp 0</span>
+                            <div class="p-4 bg-dark-7 border-t border-dark-4 shrink-0 pb-safe">
+                                <div id="cart-tax-zone" class="hidden flex justify-between text-xs font-semibold text-dark-2 mb-1 tabular-nums">
+                                    <span>Pajak (<span id="cart-tax-rate-display">0</span>%)</span><span id="cart-tax-amount">+Rp 0</span>
                                 </div>
-                                <div id="cart-service-zone" class="hidden flex justify-between text-xs font-semibold text-dark-1 mb-1">
-                                    <span>Service (<span id="cart-service-rate-display">0</span>%):</span><span id="cart-service-amount">+Rp 0</span>
+                                <div id="cart-service-zone" class="hidden flex justify-between text-xs font-semibold text-dark-2 mb-1 tabular-nums">
+                                    <span>Service (<span id="cart-service-rate-display">0</span>%)</span><span id="cart-service-amount">+Rp 0</span>
                                 </div>
-                                <div id="cart-discount-zone" class="hidden flex justify-between text-xs font-semibold text-pink-400 mb-1">
-                                    <span>Diskon:</span><span id="cart-discount-amount">-Rp 0</span>
+                                <div id="cart-discount-zone" class="hidden flex justify-between text-xs font-semibold text-pink-400 mb-1 tabular-nums">
+                                    <span>Diskon</span><span id="cart-discount-amount">-Rp 0</span>
                                 </div>
-                                
-                                <div class="flex justify-between items-end mt-2 pt-2 border-t border-dark-4">
-                                    <span class="text-xs font-bold text-gray-200">TOTAL</span>
-                                    <span id="cart-grand-total" class="text-xl font-black text-mantine-blue">Rp 0</span>
+
+                                <div class="flex justify-between items-baseline mt-1.5 pt-2 border-t border-dark-4">
+                                    <span class="text-xs font-bold text-gray-200">TOTAL BAYAR</span>
+                                    <span id="cart-grand-total" class="text-xl font-black text-mantine-blue tabular-nums">Rp 0</span>
                                 </div>
-                                
-                                <div id="kembalian-info" class="hidden mt-2 bg-dark-8 p-3 rounded-xl border border-dark-4 flex justify-between items-center transition-colors duration-300">
-                                    <span class="text-xs font-bold text-dark-2">Status</span>
-                                    <span id="kembalian-nilai" class="text-base sm:text-lg font-black text-dark-2">Rp 0</span>
+
+                                <div id="kembalian-info" class="hidden mt-2 bg-dark-8 px-3 py-2.5 rounded-xl border border-dark-4 flex justify-between items-center">
+                                    <span class="text-xs font-semibold text-dark-2">Status</span>
+                                    <span id="kembalian-nilai" class="text-sm sm:text-base font-black text-dark-2 tabular-nums">Rp 0</span>
                                 </div>
-                                
-                                <div class="flex gap-2 mt-3 sm:mt-4">
-                                    <button id="btn-buka-hold" class="relative flex-1 px-4 py-2.5 bg-dark-5 hover:bg-dark-4 text-white rounded-xl transition-colors border border-dark-4" title="Buka Pesanan Tertunda">
-                                        <span class="text-[11px] font-bold uppercase tracking-wider">📂 Buka</span>
+
+                                <div class="flex gap-2 mt-3">
+                                    <button id="btn-buka-hold" class="relative flex-1 px-3 py-2.5 bg-dark-5 hover:bg-dark-4 text-gray-100 rounded-xl border border-dark-4 flex items-center justify-center gap-1.5" title="Buka Pesanan Tertunda">
+                                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                        <span class="text-[11px] font-bold uppercase tracking-wider">Buka</span>
                                         <span id="hold-count-badge" class="absolute -top-2 -right-2 bg-mantine-blue text-white text-[10px] font-black w-5 h-5 flex items-center justify-center rounded-full shadow hidden">0</span>
                                     </button>
-                                    <button id="btn-hold-bill" class="flex-1 px-4 py-2.5 bg-amber-900/30 text-amber-500 border border-amber-900/50 hover:bg-amber-900/50 rounded-xl transition-colors" title="Tahan / Hold Pesanan Ini">
-                                        <span class="text-[11px] font-bold uppercase tracking-wider">📌 Tahan</span>
+                                    <button id="btn-hold-bill" class="flex-1 px-3 py-2.5 bg-amber-900/25 text-amber-500 border border-amber-900/40 hover:bg-amber-900/40 rounded-xl flex items-center justify-center gap-1.5" title="Tahan / Hold Pesanan">
+                                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                                        <span class="text-[11px] font-bold uppercase tracking-wider">Tahan</span>
                                     </button>
                                 </div>
-                                <button id="btn-checkout" disabled class="w-full py-4 bg-dark-5 text-dark-3 font-black rounded-xl cursor-not-allowed transition-all uppercase tracking-widest text-sm shadow-lg mt-2">SELESAIKAN BAYAR</button>
+                                <button id="btn-checkout" disabled class="w-full py-3.5 bg-dark-5 text-dark-3 font-black rounded-xl cursor-not-allowed uppercase tracking-widest text-xs sm:text-sm shadow-lg mt-2.5">Selesaikan Bayar</button>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- TAB GUDANG -->
-            <div id="tab-gudang" class="tab-content hidden grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-8 items-start">
-                <div class="bg-dark-6 p-5 sm:p-6 rounded-xl border border-dark-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto no-scrollbar shadow-sm transition-colors duration-300">
-                    <h2 class="text-sm font-bold text-gray-100 uppercase tracking-widest mb-4 sm:mb-5">Form Produk</h2>
-                    <form id="item-form" class="space-y-3.5 sm:space-y-4">
+            <!-- ================= TAB GUDANG ================= -->
+            <div id="tab-gudang" class="tab-content hidden grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6 items-start">
+                <div class="bg-dark-6 p-5 sm:p-6 rounded-2xl border border-dark-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto thin-scrollbar">
+                    <div class="flex items-center gap-2.5 mb-5">
+                        <div class="w-8 h-8 rounded-lg bg-mantine-blue/15 text-mantine-blue flex items-center justify-center">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                        </div>
+                        <h2 class="text-sm font-bold text-gray-100 uppercase tracking-wider">Form Produk</h2>
+                    </div>
+                    <form id="item-form" class="space-y-3.5">
                         <input type="hidden" id="item-id">
                         <div>
-                            <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Barcode (Opsional)</label>
-                            <input type="text" id="item-barcode" placeholder="Scan Barcode..." class="w-full px-3 py-2.5 text-sm bg-dark-7 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                            <label class="block text-[11px] font-semibold text-dark-2 mb-1">Barcode (Opsional)</label>
+                            <input type="text" id="item-barcode" placeholder="Scan atau ketik kode..." class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Nama Produk *</label>
-                            <input type="text" id="item-name" required class="w-full px-3 py-2.5 text-sm bg-dark-7 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                            <label class="block text-[11px] font-semibold text-dark-2 mb-1">Nama Produk *</label>
+                            <input type="text" id="item-name" required placeholder="Nama barang..." class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                         </div>
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Kategori</label>
-                                <input type="text" id="item-category" placeholder="Cth: Minuman" class="w-full px-3 py-2.5 text-sm bg-dark-7 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                                <label class="block text-[11px] font-semibold text-dark-2 mb-1">Kategori</label>
+                                <input type="text" id="item-category" placeholder="Cth: Minuman" class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Stok Awal</label>
-                                <input type="text" inputmode="numeric" id="item-stock" required class="w-full px-3 py-2.5 text-sm bg-dark-7 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-mantine-blue input-ribuan transition-colors">
+                                <label class="block text-[11px] font-semibold text-dark-2 mb-1">Stok Awal</label>
+                                <input type="text" inputmode="numeric" id="item-stock" required class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue input-ribuan tabular-nums">
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Harga Beli/Modal</label>
-                                <input type="text" inputmode="numeric" id="item-cost" required class="w-full px-3 py-2.5 text-sm bg-dark-7 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-mantine-blue input-ribuan transition-colors">
+                                <label class="block text-[11px] font-semibold text-dark-2 mb-1">Harga Modal</label>
+                                <input type="text" inputmode="numeric" id="item-cost" required class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue input-ribuan tabular-nums">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Harga Jual *</label>
-                                <input type="text" inputmode="numeric" id="item-price" required class="w-full px-3 py-2.5 text-sm bg-dark-7 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-mantine-blue input-ribuan transition-colors">
+                                <label class="block text-[11px] font-semibold text-dark-2 mb-1">Harga Jual *</label>
+                                <input type="text" inputmode="numeric" id="item-price" required class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue input-ribuan tabular-nums">
                             </div>
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Pemasok (Opsional)</label>
-                            <select id="item-supplier" class="w-full px-3 py-2.5 text-sm bg-dark-7 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                            <label class="block text-[11px] font-semibold text-dark-2 mb-1">Pemasok (Opsional)</label>
+                            <select id="item-supplier" class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                                 <option value="">-- Tanpa Pemasok --</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Keterangan / Satuan</label>
-                            <input type="text" id="item-notes" placeholder="Cth: Pcs / Dus" class="w-full px-3 py-2.5 text-sm bg-dark-7 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                            <label class="block text-[11px] font-semibold text-dark-2 mb-1">Keterangan / Satuan</label>
+                            <input type="text" id="item-notes" placeholder="Cth: Pcs / Box / Dus" class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                         </div>
-                        <div class="pt-2 flex gap-2">
-                            <button type="button" id="btn-cancel" class="hidden flex-1 py-3 text-xs font-bold text-dark-1 bg-dark-5 hover:bg-dark-4 rounded-xl transition-colors">Batal Edit</button>
-                            <button type="submit" id="btn-submit" class="flex-1 py-3 text-xs font-bold text-white bg-mantine-blue hover:bg-mantine-hover rounded-xl shadow-lg shadow-mantine-blue/20 transition-all">Simpan Data</button>
+                        <div class="pt-2 flex gap-2.5">
+                            <button type="button" id="btn-cancel" class="hidden flex-1 py-3 text-xs font-bold text-dark-1 bg-dark-5 hover:bg-dark-4 rounded-xl">Batal</button>
+                            <button type="submit" id="btn-submit" class="flex-1 py-3 text-xs font-bold text-white bg-mantine-blue hover:bg-mantine-hover rounded-xl shadow-lg">Simpan Produk</button>
                         </div>
                     </form>
                 </div>
 
                 <div class="lg:col-span-2 flex flex-col lg:h-[calc(100dvh-6rem)]">
-                    <div class="bg-dark-6 p-4 rounded-xl border border-dark-4 shrink-0 shadow-sm space-y-3 z-10 mb-4 transition-colors duration-300">
-                        <div class="flex flex-col sm:flex-row gap-2 mb-1" id="gudang-export-container">
-                            <button id="btn-export-gudang" class="flex-1 py-2.5 bg-green-700 hover:bg-green-600 text-white text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1 shadow">📥 Export Excel</button>
-                            <button id="btn-import-gudang" onclick="document.getElementById('file-import-gudang').click()" class="flex-1 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1 shadow">📤 Import Data Excel</button>
+                    <div class="bg-dark-6 p-4 rounded-2xl border border-dark-4 shrink-0 space-y-3 z-10 mb-4">
+                        <div class="flex flex-col sm:flex-row gap-2" id="gudang-export-container">
+                            <button id="btn-export-gudang" class="flex-1 py-2.5 px-3 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-sm">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>Export Excel</span>
+                            </button>
+                            <button id="btn-import-gudang" onclick="document.getElementById('file-import-gudang').click()" class="flex-1 py-2.5 px-3 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-sm">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                <span>Import Data Excel</span>
+                            </button>
                             <input type="file" id="file-import-gudang" accept=".xlsx, .xls" class="hidden">
                         </div>
                         <div class="flex flex-wrap sm:flex-nowrap gap-2 items-center">
-                            <div class="flex-1 min-w-[200px] relative">
-                                <input type="text" id="gudang-search" placeholder="Cari Nama / Barcode / Kategori..." class="w-full pl-10 pr-4 py-2.5 bg-dark-8 border border-dark-4 rounded-lg text-gray-100 text-sm outline-none focus:border-mantine-blue transition-colors shadow-inner">
-                                <span class="absolute left-3 top-2.5 text-dark-2">🔍</span>
+                            <div class="flex-1 min-w-[190px] relative">
+                                <svg class="w-4 h-4 text-dark-2 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                <input type="text" id="gudang-search" placeholder="Cari Nama / Barcode / Kategori..." class="w-full pl-10 pr-4 py-2.5 border border-dark-4 rounded-xl text-sm outline-none focus:border-mantine-blue">
                             </div>
-                            <button onclick="window.startVoiceSearchGudang()" id="btn-voice-search" class="w-11 h-11 bg-dark-5 hover:bg-dark-4 rounded-lg flex items-center justify-center border border-dark-4 transition-colors shrink-0" title="Pencarian Suara">🎤</button>
-                            <button onclick="window.toggleSortGudang()" id="btn-sort-gudang" class="flex-1 sm:flex-none px-4 py-2.5 bg-dark-5 hover:bg-dark-4 text-xs font-bold text-gray-200 rounded-lg whitespace-nowrap border border-dark-4 transition-colors">Urutkan: A-Z ⬇️</button>
+                            <button onclick="window.startVoiceSearchGudang()" id="btn-voice-search" class="w-10 h-10 bg-dark-5 hover:bg-dark-4 text-gray-100 rounded-xl flex items-center justify-center border border-dark-4 shrink-0" title="Pencarian Suara">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                            </button>
+                            <button onclick="window.toggleSortGudang()" id="btn-sort-gudang" class="flex-1 sm:flex-none px-3.5 py-2.5 bg-dark-5 hover:bg-dark-4 text-xs font-bold text-gray-200 rounded-xl whitespace-nowrap border border-dark-4 flex items-center justify-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h4"/><path d="M11 8h7"/><path d="M11 12h10"/></svg>
+                                <span>Urut: A-Z</span>
+                            </button>
                         </div>
-                        <div class="flex justify-between items-center text-xs font-semibold text-dark-2 pt-1">
-                            <span>Total Tipe Barang: <span id="gudang-total-item" class="text-mantine-blue font-black ml-1">0</span></span>
+                        <div class="flex justify-between items-center text-xs font-semibold text-dark-2 pt-0.5">
+                            <span>Total Jenis Barang: <span id="gudang-total-item" class="text-mantine-blue font-black ml-1 tabular-nums">0</span></span>
                         </div>
                     </div>
-                    <div class="flex-1 lg:overflow-y-auto space-y-3 pr-0 lg:pr-1 no-scrollbar pb-8 lg:pb-20" id="gudang-list"></div>
+                    <div class="flex-1 lg:overflow-y-auto space-y-2.5 pr-0 lg:pr-1 thin-scrollbar pb-8 lg:pb-16" id="gudang-list"></div>
                 </div>
             </div>
 
-            <!-- TAB PEMASOK -->
+            <!-- ================= TAB PEMASOK ================= -->
             <div id="tab-pemasok" class="tab-content hidden grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-start">
-                <div class="bg-dark-6 p-5 sm:p-6 rounded-xl border border-dark-4 shadow-sm transition-colors duration-300">
-                    <h2 class="text-sm font-bold text-gray-100 uppercase tracking-widest mb-5">Data Pemasok (Supplier)</h2>
+                <div class="bg-dark-6 p-5 sm:p-6 rounded-2xl border border-dark-4">
+                    <div class="flex items-center gap-2.5 mb-5">
+                        <div class="w-8 h-8 rounded-lg bg-mantine-blue/15 text-mantine-blue flex items-center justify-center">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                        </div>
+                        <h2 class="text-sm font-bold text-gray-100 uppercase tracking-wider">Data Pemasok</h2>
+                    </div>
                     <form id="pemasok-form" class="space-y-4">
                         <input type="hidden" id="pemasok-id">
                         <div>
-                            <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Nama Pemasok *</label>
-                            <input type="text" id="pemasok-nama" required class="w-full px-3 py-2.5 text-sm bg-dark-7 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                            <label class="block text-[11px] font-semibold text-dark-2 mb-1">Nama Pemasok *</label>
+                            <input type="text" id="pemasok-nama" required placeholder="PT / Toko Supplier..." class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Kontak / No HP</label>
-                            <input type="text" id="pemasok-kontak" class="w-full px-3 py-2.5 text-sm bg-dark-7 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                            <label class="block text-[11px] font-semibold text-dark-2 mb-1">Kontak / No. HP</label>
+                            <input type="text" id="pemasok-kontak" placeholder="08..." class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Keterangan / Alamat</label>
-                            <input type="text" id="pemasok-info" class="w-full px-3 py-2.5 text-sm bg-dark-7 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                            <label class="block text-[11px] font-semibold text-dark-2 mb-1">Keterangan / Alamat</label>
+                            <input type="text" id="pemasok-info" placeholder="Alamat atau catatan..." class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                         </div>
-                        <div class="pt-2 flex gap-2">
-                            <button type="button" id="btn-cancel-pemasok" class="hidden flex-1 py-3 text-xs font-bold text-dark-1 bg-dark-5 hover:bg-dark-4 rounded-xl transition-colors">Batal</button>
-                            <button type="submit" id="btn-submit-pemasok" class="flex-1 py-3 text-xs font-bold text-white bg-mantine-blue hover:bg-mantine-hover rounded-xl shadow-lg transition-all">Simpan Pemasok</button>
+                        <div class="pt-2 flex gap-2.5">
+                            <button type="button" id="btn-cancel-pemasok" class="hidden flex-1 py-3 text-xs font-bold text-dark-1 bg-dark-5 hover:bg-dark-4 rounded-xl">Batal</button>
+                            <button type="submit" id="btn-submit-pemasok" class="flex-1 py-3 text-xs font-bold text-white bg-mantine-blue hover:bg-mantine-hover rounded-xl shadow-lg">Simpan Pemasok</button>
                         </div>
                     </form>
                 </div>
                 <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4" id="pemasok-list"></div>
             </div>
 
-            <!-- TAB PIUTANG / KASBON -->
+            <!-- ================= TAB PIUTANG / KASBON ================= -->
             <div id="tab-piutang" class="tab-content hidden space-y-5 sm:space-y-6">
-                <div class="flex justify-between items-center bg-dark-6 p-5 sm:p-6 rounded-xl border border-dark-4 transition-colors duration-300">
+                <div class="flex items-center gap-3.5 bg-dark-6 p-5 sm:p-6 rounded-2xl border border-dark-4">
+                    <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    </div>
                     <div>
-                        <h2 class="text-base sm:text-lg font-black text-amber-500">Buku Kasbon / Piutang</h2>
-                        <p class="text-xs text-dark-2 mt-1">Daftar pelanggan yang memiliki tagihan belum lunas.</p>
+                        <h2 class="text-base sm:text-lg font-extrabold text-amber-500">Buku Kasbon &amp; Piutang</h2>
+                        <p class="text-xs text-dark-2 mt-0.5">Daftar pelanggan yang memiliki tagihan belum lunas.</p>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5" id="piutang-list"></div>
             </div>
 
-            <!-- TAB RIWAYAT -->
+            <!-- ================= TAB RIWAYAT ================= -->
             <div id="tab-riwayat" class="tab-content hidden space-y-5 sm:space-y-6">
-                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 bg-dark-6 p-5 sm:p-6 rounded-xl border border-dark-4 transition-colors duration-300">
-                    <h2 class="text-sm font-bold text-gray-100 uppercase tracking-widest">Riwayat Transaksi</h2>
-                    <button id="btn-export-excel" class="w-full sm:w-auto px-4 py-2.5 bg-green-700 hover:bg-green-600 text-white text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-2 shadow">
-                        📊 Export Laporan Kasir
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 bg-dark-6 p-5 sm:p-6 rounded-2xl border border-dark-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-mantine-blue/15 text-mantine-blue flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-bold text-gray-100 uppercase tracking-wider">Riwayat Transaksi</h2>
+                            <p class="text-xs text-dark-2">Cetak ulang struk atau ekspor laporan penjualan</p>
+                        </div>
+                    </div>
+                    <button id="btn-export-excel" class="w-full sm:w-auto px-4 py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-sm">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <span>Export Laporan Excel</span>
                     </button>
                 </div>
-                <div class="bg-dark-6 rounded-xl border border-dark-4 overflow-hidden transition-colors duration-300">
+
+                <div class="bg-dark-6 rounded-2xl border border-dark-4 overflow-hidden">
                     <div class="overflow-x-auto no-scrollbar">
                         <table class="w-full min-w-[600px] text-left border-collapse">
                             <thead>
-                                <tr class="border-b border-dark-4 text-[10px] uppercase tracking-wider text-dark-2 bg-dark-7">
-                                    <th class="px-5 sm:px-6 py-4 font-semibold whitespace-nowrap">Waktu</th>
-                                    <th class="px-5 sm:px-6 py-4 font-semibold min-w-[180px]">Item Terjual</th>
-                                    <th class="px-5 sm:px-6 py-4 font-semibold whitespace-nowrap">Tipe Bayar</th>
-                                    <th class="px-5 sm:px-6 py-4 font-semibold whitespace-nowrap">Nominal</th>
-                                    <th class="px-5 sm:px-6 py-4 font-semibold text-right whitespace-nowrap">Opsi</th>
+                                <tr class="border-b border-dark-4 text-[11px] uppercase tracking-wider text-dark-2 bg-dark-7">
+                                    <th class="px-5 sm:px-6 py-3.5 font-semibold whitespace-nowrap">Waktu</th>
+                                    <th class="px-5 sm:px-6 py-3.5 font-semibold min-w-[180px]">Item Terjual</th>
+                                    <th class="px-5 sm:px-6 py-3.5 font-semibold whitespace-nowrap">Metode Bayar</th>
+                                    <th class="px-5 sm:px-6 py-3.5 font-semibold whitespace-nowrap">Nominal</th>
+                                    <th class="px-5 sm:px-6 py-3.5 font-semibold text-right whitespace-nowrap">Struk</th>
                                 </tr>
                             </thead>
-                            <tbody id="riwayat-list" class="divide-y divide-dark-5"></tbody>
+                            <tbody id="riwayat-list" class="divide-y divide-dark-5 tabular-nums"></tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
-            <!-- TAB PENGATURAN -->
+            <!-- ================= TAB PENGATURAN ================= -->
             <div id="tab-pengaturan" class="tab-content hidden max-w-4xl mx-auto">
                 <form id="settings-form" class="space-y-5 sm:space-y-6">
-                    
-                    <div class="bg-dark-6 p-5 sm:p-6 md:p-8 rounded-2xl border border-dark-4 shadow-sm transition-colors duration-300">
-                        <h2 class="text-sm font-bold text-mantine-blue uppercase tracking-widest mb-5 sm:mb-6 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-mantine-blue"></span> Profil Usaha</h2>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                    <div class="bg-dark-6 p-5 sm:p-6 md:p-7 rounded-2xl border border-dark-4">
+                        <h2 class="text-sm font-bold text-mantine-blue uppercase tracking-wider mb-5 flex items-center gap-2">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2v0a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12v0a2 2 0 0 1-2-2V7"/></svg>
+                            <span>Profil Usaha</span>
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-semibold text-dark-2 uppercase mb-1">Nama Toko / Usaha</label>
-                                <input type="text" id="set-nama-toko" required class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                                <label class="block text-xs font-semibold text-dark-2 mb-1.5">Nama Toko / Usaha</label>
+                                <input type="text" id="set-nama-toko" required class="w-full px-4 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-dark-2 uppercase mb-1">Alamat (Untuk Struk)</label>
-                                <input type="text" id="set-alamat-toko" class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                                <label class="block text-xs font-semibold text-dark-2 mb-1.5">Alamat (Tampil di Struk)</label>
+                                <input type="text" id="set-alamat-toko" class="w-full px-4 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                             </div>
                             <div class="md:col-span-2">
-                                <label class="block text-xs font-semibold text-dark-2 uppercase mb-1">Pesan Footer Struk</label>
-                                <input type="text" id="set-footer-toko" placeholder="Terima Kasih..." class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                                <label class="block text-xs font-semibold text-dark-2 mb-1.5">Pesan Footer Struk</label>
+                                <input type="text" id="set-footer-toko" placeholder="Terima Kasih..." class="w-full px-4 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                             </div>
                         </div>
                     </div>
 
-                    <div class="bg-dark-6 p-5 sm:p-6 md:p-8 rounded-2xl border border-dark-4 shadow-sm transition-colors duration-300">
-                        <h2 class="text-sm font-bold text-mantine-blue uppercase tracking-widest mb-5 sm:mb-6 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-mantine-blue"></span> Konfigurasi Sistem</h2>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-5">
+                    <div class="bg-dark-6 p-5 sm:p-6 md:p-7 rounded-2xl border border-dark-4">
+                        <h2 class="text-sm font-bold text-mantine-blue uppercase tracking-wider mb-5 flex items-center gap-2">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                            <span>Konfigurasi Sistem</span>
+                        </h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                             <div>
-                                <label class="block text-xs font-semibold text-dark-2 uppercase mb-1">PIN Otorisasi Admin</label>
-                                <input type="text" id="set-pin" required maxlength="6" inputmode="numeric" class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none focus:border-mantine-blue transition-colors tracking-widest font-black">
+                                <label class="block text-xs font-semibold text-dark-2 mb-1.5">PIN Otorisasi Admin</label>
+                                <input type="text" id="set-pin" required maxlength="6" inputmode="numeric" class="w-full px-4 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue tracking-widest font-black">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-dark-2 uppercase mb-1">Limit Stok Rendah</label>
-                                <input type="text" inputmode="numeric" id="set-stok" required class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none focus:border-mantine-blue input-ribuan transition-colors">
+                                <label class="block text-xs font-semibold text-dark-2 mb-1.5">Limit Stok Rendah</label>
+                                <input type="text" inputmode="numeric" id="set-stok" required class="w-full px-4 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue input-ribuan tabular-nums">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-dark-2 uppercase mb-1">Kelipatan 1 Poin (Rp)</label>
-                                <input type="text" inputmode="numeric" id="set-poin" required class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none focus:border-mantine-blue input-ribuan transition-colors">
+                                <label class="block text-xs font-semibold text-dark-2 mb-1.5">Kelipatan 1 Poin (Rp)</label>
+                                <input type="text" inputmode="numeric" id="set-poin" required class="w-full px-4 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue input-ribuan tabular-nums">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-dark-2 uppercase mb-1">Pajak / PPN (%)</label>
-                                <input type="number" id="set-pajak" min="0" max="100" step="0.1" placeholder="0" class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                                <label class="block text-xs font-semibold text-dark-2 mb-1.5">Pajak / PPN (%)</label>
+                                <input type="number" id="set-pajak" min="0" max="100" step="0.1" placeholder="0" class="w-full px-4 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue tabular-nums">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-dark-2 uppercase mb-1">Service Charge (%)</label>
-                                <input type="number" id="set-service" min="0" max="100" step="0.1" placeholder="0" class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                                <label class="block text-xs font-semibold text-dark-2 mb-1.5">Service Charge (%)</label>
+                                <input type="number" id="set-service" min="0" max="100" step="0.1" placeholder="0" class="w-full px-4 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue tabular-nums">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-dark-2 uppercase mb-1">Ukuran Struk</label>
-                                <select id="set-printer" class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none focus:border-mantine-blue transition-colors">
+                                <label class="block text-xs font-semibold text-dark-2 mb-1.5">Ukuran Kertas Struk</label>
+                                <select id="set-printer" class="w-full px-4 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
                                     <option value="32">58mm (Kertas Kecil)</option>
                                     <option value="48">80mm (Kertas Besar)</option>
                                 </select>
                             </div>
-                            <div class="sm:col-span-2 md:col-span-3 mt-1">
-                                <label class="block text-xs font-semibold text-dark-2 uppercase mb-2">🎨 Tema Antarmuka (UI Theme)</label>
-                                <select id="set-tema" class="w-full px-4 py-3 text-sm bg-dark-8 border border-dark-4 rounded-xl text-gray-100 outline-none focus:border-mantine-blue transition-colors">
-                                    <option value="dark">Mode Gelap (Mantine Dark)</option>
+                            <div class="sm:col-span-2 md:col-span-3 pt-1">
+                                <label class="block text-xs font-semibold text-dark-2 mb-1.5">Tema Antarmuka (UI Theme)</label>
+                                <select id="set-tema" class="w-full px-4 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-mantine-blue">
+                                    <option value="dark">Mode Gelap (Enterprise Dark)</option>
                                     <option value="light-blue">Mode Cerah (Light Blue Enterprise)</option>
                                 </select>
                             </div>
                         </div>
                     </div>
 
-                    <div class="bg-dark-6 p-5 sm:p-6 md:p-8 rounded-2xl border border-dark-4 shadow-sm transition-colors duration-300">
-                        <h2 class="text-sm font-bold text-mantine-blue uppercase tracking-widest mb-5 sm:mb-6 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-mantine-blue"></span> Hak Akses Kasir & Fitur</h2>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
-                            <label class="flex items-center justify-between p-4 bg-dark-8 border border-dark-4 rounded-xl cursor-pointer hover:border-dark-3 transition-colors gap-3">
-                                <div><p class="text-sm font-bold text-gray-200">Tombol Export Excel</p><p class="text-[10px] text-dark-2 mt-0.5">Izin unduh laporan di area Gudang</p></div>
-                                <input type="checkbox" id="set-export" class="w-5 h-5 shrink-0 accent-mantine-blue bg-dark-7 border-dark-4 rounded focus:ring-mantine-blue cursor-pointer">
+                    <div class="bg-dark-6 p-5 sm:p-6 md:p-7 rounded-2xl border border-dark-4">
+                        <h2 class="text-sm font-bold text-mantine-blue uppercase tracking-wider mb-5 flex items-center gap-2">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="6" ry="6"/><circle cx="16" cy="12" r="2"/></svg>
+                            <span>Hak Akses Kasir &amp; Fitur</span>
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                            <label class="flex items-center justify-between p-4 bg-dark-8 border border-dark-4 rounded-xl cursor-pointer hover:border-mantine-blue/50 gap-3">
+                                <div><p class="text-sm font-bold text-gray-100">Tombol Export Excel</p><p class="text-[11px] text-dark-2 mt-0.5">Izin unduh laporan di area Gudang</p></div>
+                                <div class="relative inline-flex items-center shrink-0">
+                                    <input type="checkbox" id="set-export" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-dark-5 rounded-full peer peer-checked:bg-mantine-blue after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                                </div>
                             </label>
-                            <label class="flex items-center justify-between p-4 bg-dark-8 border border-dark-4 rounded-xl cursor-pointer hover:border-dark-3 transition-colors gap-3">
-                                <div><p class="text-sm font-bold text-gray-200">Terima Non-Tunai / QRIS</p><p class="text-[10px] text-dark-2 mt-0.5">Tampilkan opsi bayar cashless</p></div>
-                                <input type="checkbox" id="set-noncash" class="w-5 h-5 shrink-0 accent-mantine-blue bg-dark-7 border-dark-4 rounded focus:ring-mantine-blue cursor-pointer">
+                            <label class="flex items-center justify-between p-4 bg-dark-8 border border-dark-4 rounded-xl cursor-pointer hover:border-mantine-blue/50 gap-3">
+                                <div><p class="text-sm font-bold text-gray-100">Terima Non-Tunai / QRIS</p><p class="text-[11px] text-dark-2 mt-0.5">Tampilkan opsi bayar cashless</p></div>
+                                <div class="relative inline-flex items-center shrink-0">
+                                    <input type="checkbox" id="set-noncash" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-dark-5 rounded-full peer peer-checked:bg-mantine-blue after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                                </div>
                             </label>
-                            <label class="flex items-center justify-between p-4 bg-dark-8 border border-dark-4 rounded-xl cursor-pointer hover:border-dark-3 transition-colors gap-3">
-                                <div><p class="text-sm font-bold text-gray-200">Pembayaran Kasbon</p><p class="text-[10px] text-dark-2 mt-0.5">Izinkan kasir memproses piutang</p></div>
-                                <input type="checkbox" id="set-kasbon" class="w-5 h-5 shrink-0 accent-mantine-blue bg-dark-7 border-dark-4 rounded focus:ring-mantine-blue cursor-pointer">
+                            <label class="flex items-center justify-between p-4 bg-dark-8 border border-dark-4 rounded-xl cursor-pointer hover:border-mantine-blue/50 gap-3">
+                                <div><p class="text-sm font-bold text-gray-100">Pembayaran Kasbon</p><p class="text-[11px] text-dark-2 mt-0.5">Izinkan kasir memproses piutang</p></div>
+                                <div class="relative inline-flex items-center shrink-0">
+                                    <input type="checkbox" id="set-kasbon" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-dark-5 rounded-full peer peer-checked:bg-mantine-blue after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                                </div>
                             </label>
-                            <label class="flex items-center justify-between p-4 bg-dark-8 border border-dark-4 rounded-xl cursor-pointer hover:border-dark-3 transition-colors gap-3">
-                                <div><p class="text-sm font-bold text-gray-200">Fitur Member / Poin</p><p class="text-[10px] text-dark-2 mt-0.5">Sistem keanggotaan pelanggan</p></div>
-                                <input type="checkbox" id="switch-fitur-member" class="w-5 h-5 shrink-0 accent-mantine-blue bg-dark-7 border-dark-4 rounded focus:ring-mantine-blue cursor-pointer">
+                            <label class="flex items-center justify-between p-4 bg-dark-8 border border-dark-4 rounded-xl cursor-pointer hover:border-mantine-blue/50 gap-3">
+                                <div><p class="text-sm font-bold text-gray-100">Fitur Member / Poin</p><p class="text-[11px] text-dark-2 mt-0.5">Sistem keanggotaan pelanggan</p></div>
+                                <div class="relative inline-flex items-center shrink-0">
+                                    <input type="checkbox" id="switch-fitur-member" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-dark-5 rounded-full peer peer-checked:bg-mantine-blue after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                                </div>
                             </label>
-                            <label class="flex items-center justify-between p-4 bg-dark-8 border border-dark-4 rounded-xl cursor-pointer hover:border-dark-3 transition-colors gap-3">
-                                <div><p class="text-sm font-bold text-gray-200">Klaim Voucher Diskon</p><p class="text-[10px] text-dark-2 mt-0.5">Kolom input kode promo di kasir</p></div>
-                                <input type="checkbox" id="switch-fitur-voucher" class="w-5 h-5 shrink-0 accent-mantine-blue bg-dark-7 border-dark-4 rounded focus:ring-mantine-blue cursor-pointer">
+                            <label class="flex items-center justify-between p-4 bg-dark-8 border border-dark-4 rounded-xl cursor-pointer hover:border-mantine-blue/50 gap-3">
+                                <div><p class="text-sm font-bold text-gray-100">Klaim Voucher Diskon</p><p class="text-[11px] text-dark-2 mt-0.5">Kolom input kode promo di kasir</p></div>
+                                <div class="relative inline-flex items-center shrink-0">
+                                    <input type="checkbox" id="switch-fitur-voucher" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-dark-5 rounded-full peer peer-checked:bg-mantine-blue after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                                </div>
                             </label>
-                            <label class="flex items-center justify-between p-4 bg-dark-8 border border-dark-4 rounded-xl cursor-pointer hover:border-dark-3 transition-colors gap-3">
-                                <div><p class="text-sm font-bold text-gray-200">Tahan Pesanan (Hold Bill)</p><p class="text-[10px] text-dark-2 mt-0.5">Fitur untuk warung makan/cafe</p></div>
-                                <input type="checkbox" id="switch-fitur-hold" class="w-5 h-5 shrink-0 accent-mantine-blue bg-dark-7 border-dark-4 rounded focus:ring-mantine-blue cursor-pointer">
+                            <label class="flex items-center justify-between p-4 bg-dark-8 border border-dark-4 rounded-xl cursor-pointer hover:border-mantine-blue/50 gap-3">
+                                <div><p class="text-sm font-bold text-gray-100">Tahan Pesanan (Hold Bill)</p><p class="text-[11px] text-dark-2 mt-0.5">Fitur antrian / meja cafe</p></div>
+                                <div class="relative inline-flex items-center shrink-0">
+                                    <input type="checkbox" id="switch-fitur-hold" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-dark-5 rounded-full peer peer-checked:bg-mantine-blue after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                                </div>
                             </label>
                         </div>
                     </div>
 
-                    <div class="bg-dark-6 p-5 sm:p-6 md:p-8 rounded-2xl border border-dark-4 shadow-sm transition-colors duration-300">
-                        <h2 class="text-sm font-bold text-pink-500 uppercase tracking-widest mb-5 sm:mb-6 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-pink-500"></span> Manajemen Voucher Promosi</h2>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4 items-end mb-6">
+                    <div class="bg-dark-6 p-5 sm:p-6 md:p-7 rounded-2xl border border-dark-4">
+                        <h2 class="text-sm font-bold text-pink-500 uppercase tracking-wider mb-5 flex items-center gap-2">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+                            <span>Manajemen Voucher Promosi</span>
+                        </h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3.5 items-end mb-5">
                             <div>
-                                <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Kode Unik</label>
-                                <input type="text" id="new-voucher-code" placeholder="Cth: PROMO20" class="w-full px-3 py-2.5 text-sm bg-dark-8 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-pink-500 uppercase transition-colors">
+                                <label class="block text-[11px] font-semibold text-dark-2 mb-1">Kode Unik</label>
+                                <input type="text" id="new-voucher-code" placeholder="Cth: PROMO20" class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-pink-500 uppercase">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Jenis Potongan</label>
-                                <select id="new-voucher-type" class="w-full px-3 py-2.5 text-sm bg-dark-8 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-pink-500 transition-colors">
+                                <label class="block text-[11px] font-semibold text-dark-2 mb-1">Jenis Potongan</label>
+                                <select id="new-voucher-type" class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-pink-500">
                                     <option value="percent">Persen (%)</option>
                                     <option value="nominal">Nominal (Rp)</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold text-dark-2 uppercase mb-1">Nilai Diskon</label>
-                                <input type="text" id="new-voucher-value" inputmode="numeric" placeholder="20 atau 10000" class="w-full px-3 py-2.5 text-sm bg-dark-8 border border-dark-4 rounded-lg text-gray-100 outline-none focus:border-pink-500 input-ribuan transition-colors">
+                                <label class="block text-[11px] font-semibold text-dark-2 mb-1">Nilai Diskon</label>
+                                <input type="text" id="new-voucher-value" inputmode="numeric" placeholder="20 atau 10000" class="w-full px-3.5 py-2.5 text-sm border border-dark-4 rounded-xl outline-none focus:border-pink-500 input-ribuan tabular-nums">
                             </div>
                             <div>
-                                <button type="button" onclick="window.tambahVoucherAdmin()" class="w-full py-2.5 bg-pink-600 hover:bg-pink-500 text-white font-bold text-xs rounded-lg transition-colors shadow">TAMBAH</button>
+                                <button type="button" onclick="window.tambahVoucherAdmin()" class="w-full py-2.5 bg-pink-600 hover:bg-pink-500 text-white font-bold text-xs rounded-xl shadow-sm">Tambah Voucher</button>
                             </div>
                         </div>
                         <div class="overflow-x-auto border border-dark-4 rounded-xl">
                             <table class="w-full min-w-[360px] text-left text-xs">
-                                <thead class="bg-dark-8 border-b border-dark-4 text-dark-1">
+                                <thead class="bg-dark-8 border-b border-dark-4 text-dark-2">
                                     <tr><th class="px-4 py-3 font-semibold">Kode</th><th class="px-4 py-3 font-semibold">Tipe</th><th class="px-4 py-3 font-semibold">Nilai</th><th class="px-4 py-3 font-semibold text-right">Aksi</th></tr>
                                 </thead>
                                 <tbody id="admin-voucher-list" class="divide-y divide-dark-5 bg-dark-6"></tbody>
@@ -705,89 +919,98 @@
                         </div>
                     </div>
 
-                    <div class="bg-dark-6 p-5 sm:p-6 md:p-8 rounded-2xl border border-dark-4 shadow-sm transition-colors duration-300">
-                        <h2 class="text-sm font-bold text-emerald-500 uppercase tracking-widest mb-5 sm:mb-6 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Pemeliharaan Data (Cloud Backup)</h2>
+                    <div class="bg-dark-6 p-5 sm:p-6 md:p-7 rounded-2xl border border-dark-4">
+                        <h2 class="text-sm font-bold text-emerald-500 uppercase tracking-wider mb-5 flex items-center gap-2">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+                            <span>Pemeliharaan Data (Backup &amp; Restore)</span>
+                        </h2>
                         <div class="space-y-5">
                             <div>
-                                <label class="block text-[11px] font-bold text-dark-1 mb-2 uppercase">Amankan Seluruh Katalog Barang</label>
-                                <button type="button" id="btn-backup-data" class="w-full py-3 bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 shadow-md">
-                                    📦 Unduh Backup Data Barang (.json)
+                                <label class="block text-xs font-semibold text-dark-2 mb-2">Amankan Seluruh Katalog Barang</label>
+                                <button type="button" id="btn-backup-data" class="w-full py-3 bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    <span>Unduh Backup Data Barang (.json)</span>
                                 </button>
                             </div>
                             <div class="border-t border-dark-4 pt-4">
-                                <label class="block text-[11px] font-bold text-red-400 mb-2 uppercase">⚠️ Pulihkan / Restore Data Lama</label>
-                                <div class="flex flex-col sm:flex-row gap-2">
-                                    <input type="file" id="input-restore-file" accept=".json" class="w-full sm:flex-1 bg-dark-8 text-xs text-dark-2 p-2 border border-dark-4 rounded-lg file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-dark-5 file:text-gray-200 hover:file:bg-dark-4 transition-colors">
-                                    <button type="button" id="btn-restore-data" class="w-full sm:w-auto px-5 py-3 sm:py-2 bg-red-950/40 text-red-400 border border-red-900/50 hover:bg-red-900/50 font-bold text-xs rounded-lg transition-colors shadow shrink-0">Restore</button>
+                                <label class="block text-xs font-semibold text-red-400 mb-2">Pulihkan / Restore Data Lama</label>
+                                <div class="flex flex-col sm:flex-row gap-2.5">
+                                    <input type="file" id="input-restore-file" accept=".json" class="w-full sm:flex-1 bg-dark-8 text-xs text-dark-2 p-2 border border-dark-4 rounded-xl file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-dark-5 file:text-gray-200 hover:file:bg-dark-4">
+                                    <button type="button" id="btn-restore-data" class="w-full sm:w-auto px-5 py-3 sm:py-2 bg-red-950/40 text-red-400 border border-red-900/40 hover:bg-red-900/50 font-bold text-xs rounded-xl shrink-0">Restore</button>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="pt-2">
-                        <button type="submit" id="btn-save-settings" class="w-full py-4 text-sm tracking-widest font-black text-white bg-mantine-blue hover:bg-mantine-hover rounded-xl shadow-lg transition-all uppercase">
+                    <div class="pt-1">
+                        <button type="submit" id="btn-save-settings" class="w-full py-4 text-xs sm:text-sm tracking-widest font-black text-white bg-mantine-blue hover:bg-mantine-hover rounded-xl shadow-lg uppercase">
                             Simpan Pembaruan Sistem
                         </button>
                     </div>
                 </form>
 
-                <div class="mt-8 pt-6 border-t border-dark-5 flex flex-col items-center justify-center transition-colors duration-300">
-                    <p class="text-[10px] font-bold text-dark-2 uppercase tracking-widest mb-4">Dibuat oleh <span class="text-mantine-blue font-black">Sulfikar S.Kom</span></p>
-                    <div class="flex gap-6">
-                        <a href="https://github.com/bell6one1" target="_blank" class="text-dark-3 hover:text-gray-100 transition-colors duration-300 transform hover:scale-110" title="GitHub"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"></path></svg></a>
-                        <a href="https://discord.com/" target="_blank" class="text-dark-3 hover:text-indigo-400 transition-colors duration-300 transform hover:scale-110" title="Discord"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a>
-                        <a href="https://t.me/idperfectworld" target="_blank" class="text-dark-3 hover:text-blue-400 transition-colors duration-300 transform hover:scale-110" title="Telegram"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.18-.08-.05-.19-.02-.27 0-.11.03-1.84 1.18-5.21 3.45-.49.33-.94.5-1.35.49-.45-.01-1.32-.26-1.96-.46-.79-.26-1.42-.4-1.37-.85.03-.23.35-.47.96-.73 3.79-1.65 6.32-2.74 7.58-3.27 3.59-1.5 4.34-1.76 4.83-1.76.11 0 .34.02.5.15.13.11.17.26.18.36.01.07.01.21 0 .28z"/></svg></a>
-                        <a href="https://www.instagram.com/sulfar._" target="_blank" class="text-dark-3 hover:text-pink-500 transition-colors duration-300 transform hover:scale-110" title="Instagram"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg></a>
+                <div class="mt-8 pt-6 border-t border-dark-5 flex flex-col items-center justify-center">
+                    <p class="text-[11px] font-semibold text-dark-2 uppercase tracking-widest mb-4">Dibuat oleh <span class="text-mantine-blue font-black">Sulfikar S.Kom</span></p>
+                    <div class="flex gap-5">
+                        <a href="https://github.com/bell6one1" target="_blank" class="text-dark-3 hover:text-gray-100 transform hover:scale-110" title="GitHub"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"></path></svg></a>
+                        <a href="https://discord.com/" target="_blank" class="text-dark-3 hover:text-indigo-400 transform hover:scale-110" title="Discord"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a>
+                        <a href="https://t.me/idperfectworld" target="_blank" class="text-dark-3 hover:text-blue-400 transform hover:scale-110" title="Telegram"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.18-.08-.05-.19-.02-.27 0-.11.03-1.84 1.18-5.21 3.45-.49.33-.94.5-1.35.49-.45-.01-1.32-.26-1.96-.46-.79-.26-1.42-.4-1.37-.85.03-.23.35-.47.96-.73 3.79-1.65 6.32-2.74 7.58-3.27 3.59-1.5 4.34-1.76 4.83-1.76.11 0 .34.02.5.15.13.11.17.26.18.36.01.07.01.21 0 .28z"/></svg></a>
+                        <a href="https://www.instagram.com/sulfar._" target="_blank" class="text-dark-3 hover:text-pink-500 transform hover:scale-110" title="Instagram"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg></a>
                     </div>
                 </div>
             </div>
 
         </main>
 
-        <!-- Floating Cart Bar Khusus Smartphone (Hanya muncul di Tab Kasir) -->
-        <div id="mobile-cart-bar" class="hidden mobile-only fixed left-0 right-0 bottom-[4.4rem] px-3 z-[56] pointer-events-none">
-            <button type="button" id="mobile-cart-trigger" onclick="window.openMobileCart()" class="pointer-events-auto w-full bg-mantine-blue hover:bg-mantine-hover active:scale-[0.99] text-white px-4 py-3 rounded-2xl shadow-2xl border border-blue-400/30 flex items-center justify-between transition-all">
-                <div class="flex items-center gap-2.5">
-                    <span class="text-lg">🛒</span>
+        <!-- Floating Cart Bar Khusus Smartphone -->
+        <div id="mobile-cart-bar" class="hidden mobile-only fixed left-0 right-0 bottom-[4.35rem] px-3 z-[56] pointer-events-none">
+            <button type="button" id="mobile-cart-trigger" onclick="window.openMobileCart()" class="pointer-events-auto w-full bg-mantine-blue hover:bg-mantine-hover active:scale-[0.99] text-white px-4 py-3 rounded-2xl shadow-2xl border border-blue-400/30 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                    </div>
                     <div class="text-left leading-tight">
-                        <p id="mobile-cart-qty" class="text-[11px] font-bold text-blue-100">0 Item</p>
-                        <p id="mobile-cart-total" class="text-sm font-black text-white">Rp 0</p>
+                        <p id="mobile-cart-qty" class="text-[11px] font-semibold text-blue-100 tabular-nums">0 Item</p>
+                        <p id="mobile-cart-total" class="text-sm font-black text-white tabular-nums">Rp 0</p>
                     </div>
                 </div>
-                <span class="px-3 py-1.5 bg-white/15 rounded-xl text-xs font-black uppercase tracking-wider text-white">Bayar ➔</span>
+                <span class="px-3 py-1.5 bg-white/15 rounded-xl text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1">
+                    <span>Bayar</span>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </span>
             </button>
         </div>
 
         <!-- Bottom Navigation Bar Khusus Smartphone -->
-        <div id="mobile-bottom-nav" class="mobile-only fixed bottom-0 left-0 right-0 bg-dark-8/95 backdrop-blur-md border-t border-dark-4 z-[55] pb-safe">
-            <div class="flex items-center justify-around overflow-x-auto no-scrollbar px-1 py-1.5 gap-0.5">
-                <button type="button" id="mnav-dashboard" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2 transition-colors">
-                    <span class="text-base leading-none">📊</span>
-                    <span class="text-[10px] font-bold mt-1">Dashboard</span>
+        <div id="mobile-bottom-nav" class="mobile-only fixed bottom-0 left-0 right-0 z-[55] pb-safe">
+            <div class="flex items-center justify-around overflow-x-auto no-scrollbar px-1.5 py-1.5 gap-0.5">
+                <button type="button" id="mnav-dashboard" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                    <span class="text-[10px] font-semibold mt-1">Dashboard</span>
                 </button>
-                <button type="button" id="mnav-kasir" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2 transition-colors">
-                    <span class="text-base leading-none">🎯</span>
-                    <span class="text-[10px] font-bold mt-1">Kasir</span>
+                <button type="button" id="mnav-kasir" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                    <span class="text-[10px] font-semibold mt-1">Kasir</span>
                 </button>
-                <button type="button" id="mnav-gudang" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2 transition-colors">
-                    <span class="text-base leading-none">📦</span>
-                    <span class="text-[10px] font-bold mt-1">Gudang</span>
+                <button type="button" id="mnav-gudang" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                    <span class="text-[10px] font-semibold mt-1">Gudang</span>
                 </button>
-                <button type="button" id="mnav-pemasok" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2 transition-colors">
-                    <span class="text-base leading-none">🚚</span>
-                    <span class="text-[10px] font-bold mt-1">Pemasok</span>
+                <button type="button" id="mnav-pemasok" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                    <span class="text-[10px] font-semibold mt-1">Pemasok</span>
                 </button>
-                <button type="button" id="mnav-piutang" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2 transition-colors">
-                    <span class="text-base leading-none">💳</span>
-                    <span class="text-[10px] font-bold mt-1">Kasbon</span>
+                <button type="button" id="mnav-piutang" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    <span class="text-[10px] font-semibold mt-1">Kasbon</span>
                 </button>
-                <button type="button" id="mnav-riwayat" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2 transition-colors">
-                    <span class="text-base leading-none">🧾</span>
-                    <span class="text-[10px] font-bold mt-1">Riwayat</span>
+                <button type="button" id="mnav-riwayat" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>
+                    <span class="text-[10px] font-semibold mt-1">Riwayat</span>
                 </button>
-                <button type="button" id="mnav-pengaturan" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2 transition-colors hidden">
-                    <span class="text-base leading-none">⚙️</span>
-                    <span class="text-[10px] font-bold mt-1">Setting</span>
+                <button type="button" id="mnav-pengaturan" class="flex flex-col items-center justify-center min-w-[3.7rem] flex-1 py-1.5 px-1 rounded-xl text-dark-2 hidden">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span class="text-[10px] font-semibold mt-1">Setting</span>
                 </button>
             </div>
         </div>
@@ -795,7 +1018,7 @@
 
     <div id="print-area" class="hidden"></div>
 
-    <!-- Sinkronisasi UI Responsif Smartphone (Tanpa mengubah app.js) -->
+    <!-- Sinkronisasi UI Responsif Smartphone -->
     <script>
         (function initResponsiveUI() {
             const tabMap = [

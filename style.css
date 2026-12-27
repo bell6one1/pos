@@ -1,19 +1,71 @@
-/* ===== CETAK STRUK THERMAL ===== */
-@media print {
-    body * { visibility: hidden; }
-    #print-area, #print-area * { visibility: visible; }
-    #print-area { 
-        position: absolute; left: 0; top: 0; width: 100%; max-width: 300px; 
-        padding: 10px; font-family: monospace; background: white !important; color: black !important; 
-    }
+/* ==========================================================================
+   POSPRO v2.1 - Modern Enterprise Design System (Dark & Light Blue Theme)
+   Optimized for Desktop & Smartphone
+   ========================================================================== */
+
+:root {
+    --bg-canvas: #0f1115;
+    --bg-surface: #171a21;
+    --bg-elevated: #1e222b;
+    --bg-input: #12141a;
+    --bg-subtle: #252a36;
+    --bg-hover: #2d3342;
+    --border-color: #2c313d;
+    --border-subtle: #222630;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #8b95a5;
+    --text-faint: #64748b;
+    --nav-bg: rgba(15, 17, 21, 0.88);
+    --bottom-nav-bg: rgba(18, 20, 26, 0.94);
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.14);
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: rgba(37, 99, 235, 0.14);
+    --accent-border: rgba(59, 130, 246, 0.35);
+    --drawer-shadow: 0 -12px 42px rgba(0, 0, 0, 0.65);
 }
 
-/* ===== SCROLLBAR & INTERAKSI ===== */
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+/* ===== LIGHT BLUE ENTERPRISE THEME ===== */
+html[data-theme="light-blue"] {
+    --bg-canvas: #f1f5f9;
+    --bg-surface: #ffffff;
+    --bg-elevated: #f8fafc;
+    --bg-input: #f8fafc;
+    --bg-subtle: #e2e8f0;
+    --bg-hover: #cbd5e1;
+    --border-color: #dbe3ee;
+    --border-subtle: #e8eef6;
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #475569;
+    --text-faint: #64748b;
+    --nav-bg: rgba(255, 255, 255, 0.92);
+    --bottom-nav-bg: rgba(255, 255, 255, 0.96);
+    --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.03);
+    --accent: #1d4ed8;
+    --accent-hover: #1e40af;
+    --accent-soft: rgba(37, 99, 235, 0.10);
+    --accent-border: rgba(37, 99, 235, 0.28);
+    --drawer-shadow: 0 -10px 35px rgba(15, 23, 42, 0.16);
+}
 
-* { 
-    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease; 
+html {
+    scroll-behavior: smooth;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+body {
+    background-color: var(--bg-canvas) !important;
+    color: var(--text-secondary) !important;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+* {
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -21,40 +73,200 @@ button, a, input, select {
     touch-action: manipulation;
 }
 
-/* Modifikasi input tanggal untuk Dark Mode */
-input[type="date"]::-webkit-calendar-picker-indicator { 
-    filter: invert(1); opacity: 0.6; 
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+@media (min-width: 768px) {
+    .thin-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+    .thin-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .thin-scrollbar::-webkit-scrollbar-thumb {
+        background: var(--border-color);
+        border-radius: 9999px;
+    }
+    .thin-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: var(--text-faint);
+    }
 }
 
-/* GARANSI ANTI MACET UNTUK PERPINDAHAN TAB */
+/* ===== SEMANTIC SURFACE MAPPING ===== */
+.bg-dark-7 { background-color: var(--bg-canvas) !important; }
+.bg-dark-6 {
+    background-color: var(--bg-surface) !important;
+    box-shadow: var(--card-shadow);
+}
+.bg-dark-8 { background-color: var(--bg-elevated) !important; }
+.bg-dark-5 { background-color: var(--bg-subtle) !important; }
+
+.hover\:bg-dark-4:hover,
+.hover\:bg-dark-5:hover,
+.hover\:bg-dark-6:hover {
+    background-color: var(--bg-hover) !important;
+}
+
+.border-dark-4 { border-color: var(--border-color) !important; }
+.border-dark-5 { border-color: var(--border-subtle) !important; }
+.divide-dark-5 > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--border-subtle) !important;
+}
+
+.pos-navbar {
+    background-color: var(--nav-bg) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border-color) !important;
+}
+
+#mobile-bottom-nav {
+    background-color: var(--bottom-nav-bg) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border-color) !important;
+}
+
+.text-gray-100, .text-gray-200 { color: var(--text-primary) !important; }
+.text-gray-300, .text-dark-0, .text-dark-1 { color: var(--text-secondary) !important; }
+.text-dark-2 { color: var(--text-muted) !important; }
+.text-dark-3 { color: var(--text-faint) !important; }
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select,
+textarea {
+    color: var(--text-primary) !important;
+    background-color: var(--bg-input) !important;
+    border-color: var(--border-color) !important;
+}
+input::placeholder, textarea::placeholder {
+    color: var(--text-faint) !important;
+    opacity: 1;
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    opacity: 0.65;
+}
+
+/* ===== LIGHT MODE CONTRAST POLISH ===== */
+html[data-theme="light-blue"] input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: none;
+    opacity: 0.75;
+}
+html[data-theme="light-blue"] .bg-dark-5.text-white,
+html[data-theme="light-blue"] .bg-dark-5 .text-white,
+html[data-theme="light-blue"] .bg-dark-5 {
+    color: #1e293b !important;
+}
+html[data-theme="light-blue"] #btn-checkout:disabled {
+    background-color: #e2e8f0 !important;
+    color: #64748b !important;
+}
+html[data-theme="light-blue"] .text-green-400,
+html[data-theme="light-blue"] .text-green-500 { color: #15803d !important; }
+html[data-theme="light-blue"] .text-emerald-400,
+html[data-theme="light-blue"] .text-emerald-500 { color: #047857 !important; }
+html[data-theme="light-blue"] .text-red-400 { color: #dc2626 !important; }
+html[data-theme="light-blue"] .text-amber-400,
+html[data-theme="light-blue"] .text-amber-500 { color: #b45309 !important; }
+html[data-theme="light-blue"] .text-pink-400,
+html[data-theme="light-blue"] .text-pink-500 { color: #be185d !important; }
+html[data-theme="light-blue"] .text-indigo-400 { color: #4338ca !important; }
+html[data-theme="light-blue"] .text-blue-400 { color: #1d4ed8 !important; }
+
+html[data-theme="light-blue"] [class*="bg-red-950/"],
+html[data-theme="light-blue"] [class*="bg-red-900/"] {
+    background-color: #fef2f2 !important;
+    border-color: #fecaca !important;
+    color: #dc2626 !important;
+}
+html[data-theme="light-blue"] [class*="bg-amber-900/"] {
+    background-color: #fffbeb !important;
+    border-color: #fde68a !important;
+    color: #b45309 !important;
+}
+html[data-theme="light-blue"] [class*="bg-pink-900/"] {
+    background-color: #fdf2f8 !important;
+    border-color: #fbcfe8 !important;
+    color: #be185d !important;
+}
+html[data-theme="light-blue"] [class*="bg-indigo-900/"] {
+    background-color: #eef2ff !important;
+    border-color: #c7d2fe !important;
+    color: #4338ca !important;
+}
+html[data-theme="light-blue"] [class*="bg-green-900/"],
+html[data-theme="light-blue"] [class*="bg-green-950/"] {
+    background-color: #f0fdf4 !important;
+    border-color: #bbf7d0 !important;
+    color: #15803d !important;
+}
+html[data-theme="light-blue"] [class*="bg-dark-9/"] {
+    background-color: rgba(15, 23, 42, 0.5) !important;
+}
+html[data-theme="light-blue"] thead tr {
+    background-color: #f1f5f9 !important;
+    color: #475569 !important;
+}
+html[data-theme="light-blue"] input[type="file"]::file-selector-button {
+    background-color: #e2e8f0 !important;
+    color: #0f172a !important;
+}
+
+/* Pertahankan teks putih pada tombol solid berwarna */
+.bg-mantine-blue, .bg-mantine-blue *,
+.bg-blue-600, .bg-blue-600 *,
+.bg-green-700, .bg-green-700 *,
+.bg-green-600, .bg-green-600 *,
+.bg-emerald-700, .bg-emerald-700 *,
+.bg-emerald-600, .bg-emerald-600 *,
+.bg-amber-600, .bg-amber-600 *,
+.bg-pink-600, .bg-pink-600 *,
+.bg-red-600, .bg-red-600 *,
+#hold-count-badge,
+#cart-total-qty-badge {
+    color: #ffffff !important;
+}
+
+.nav-tab {
+    position: relative;
+    border-radius: 0.625rem 0.625rem 0 0;
+}
+.nav-tab.border-mantine-blue {
+    background: linear-gradient(180deg, transparent 0%, var(--accent-soft) 100%);
+    font-weight: 600;
+}
+
+@media print {
+    body * { visibility: hidden; }
+    #print-area, #print-area * { visibility: visible; }
+    #print-area {
+        position: absolute; left: 0; top: 0; width: 100%; max-width: 300px;
+        padding: 10px; font-family: monospace; background: white !important; color: black !important;
+    }
+}
+
 .hidden { display: none !important; }
 
-/* Utilitas visibilitas Desktop vs Mobile yang aman terhadap .hidden !important */
 @media (max-width: 767px) {
     .desktop-only { display: none !important; }
 
-    /* Cegah auto-zoom pada browser smartphone (iOS/Safari) saat fokus ke input */
     input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
     select,
     textarea {
         font-size: 16px !important;
     }
 
-    /* Keranjang Kasir berubah menjadi Slide-Up Drawer di Smartphone */
     #kasir-cart-content {
         position: fixed !important;
         left: 0;
         right: 0;
         bottom: 0;
-        top: 2.25rem;
+        top: 2rem;
         height: auto !important;
-        max-height: calc(100dvh - 2.25rem);
+        max-height: calc(100dvh - 2rem);
         z-index: 70;
-        border-radius: 1.25rem 1.25rem 0 0 !important;
+        border-radius: 1.375rem 1.375rem 0 0 !important;
         border-bottom: none !important;
         transform: translateY(105%);
         transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1) !important;
-        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.55);
+        box-shadow: var(--drawer-shadow) !important;
     }
 
     #kasir-cart-content.mobile-cart-open {
@@ -66,7 +278,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     .mobile-only { display: none !important; }
 }
 
-/* Safe area untuk layar penuh smartphone (iPhone notch / gesture bar) */
 .pb-safe {
     padding-bottom: env(safe-area-inset-bottom, 0px);
 }
