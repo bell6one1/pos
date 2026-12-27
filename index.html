@@ -241,8 +241,8 @@
         </div>
     </div>
 
-    <!-- Backdrop Mobile Cart Drawer -->
-    <div id="mobile-cart-backdrop" onclick="window.closeMobileCart()" class="hidden mobile-only fixed inset-0 bg-black/65 backdrop-blur-xs z-[65]"></div>
+    <!-- Backdrop Mobile Modal Pemasok -->
+    <div id="mobile-pemasok-backdrop" onclick="window.closePemasokModal(true)" class="hidden mobile-only fixed inset-0 bg-black/65 backdrop-blur-xs z-[75]"></div>
 
     <!-- Main Application Screen -->
     <div id="app-screen" class="hidden">
@@ -683,12 +683,36 @@
 
             <!-- ================= TAB PEMASOK ================= -->
             <div id="tab-pemasok" class="tab-content hidden grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-start">
-                <div class="bg-dark-6 p-5 sm:p-6 rounded-2xl border border-dark-4">
-                    <div class="flex items-center gap-2.5 mb-5">
-                        <div class="w-8 h-8 rounded-lg bg-mantine-blue/15 text-mantine-blue flex items-center justify-center">
+
+                <!-- Header & Tombol Tambah Pemasok (Khusus Smartphone) -->
+                <div class="mobile-only flex items-center justify-between gap-3 bg-dark-6 p-4 rounded-2xl border border-dark-4">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-mantine-blue/15 text-mantine-blue flex items-center justify-center shrink-0">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
                         </div>
-                        <h2 class="text-sm font-bold text-gray-100 uppercase tracking-wider">Data Pemasok</h2>
+                        <div class="min-w-0">
+                            <h2 class="text-sm font-extrabold text-gray-100 truncate">Daftar Pemasok</h2>
+                            <p class="text-[11px] text-dark-2 truncate">Kelola supplier produk toko</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="window.openPemasokModal(false)" class="px-3.5 py-2.5 bg-mantine-blue hover:bg-mantine-hover text-white text-xs font-bold rounded-xl shadow-md shadow-mantine-blue/20 inline-flex items-center gap-1.5 shrink-0 transition-all active:scale-95">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        <span>Tambah</span>
+                    </button>
+                </div>
+
+                <!-- Form Pemasok (Kolom Kiri di Desktop, Popup Modal di Smartphone) -->
+                <div id="pemasok-form-card" class="bg-dark-6 p-5 sm:p-6 rounded-2xl border border-dark-4">
+                    <div class="flex items-center justify-between gap-2 mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-mantine-blue/15 text-mantine-blue flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                            </div>
+                            <h2 id="pemasok-form-title" class="text-sm font-bold text-gray-100 uppercase tracking-wider">Data Pemasok</h2>
+                        </div>
+                        <button type="button" onclick="window.closePemasokModal(true)" class="mobile-only w-8 h-8 rounded-lg bg-dark-5 hover:bg-dark-4 text-dark-1 flex items-center justify-center transition-colors" title="Tutup">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        </button>
                     </div>
                     <form id="pemasok-form" class="space-y-4">
                         <input type="hidden" id="pemasok-id">
@@ -710,6 +734,7 @@
                         </div>
                     </form>
                 </div>
+
                 <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4" id="pemasok-list"></div>
             </div>
 
@@ -1043,6 +1068,45 @@
                 document.body.classList.remove('overflow-hidden');
             };
 
+            window.openPemasokModal = function(isEdit = false) {
+                const card = document.getElementById('pemasok-form-card');
+                const backdrop = document.getElementById('mobile-pemasok-backdrop');
+                const titleEl = document.getElementById('pemasok-form-title');
+                if (!card) return;
+
+                if (!isEdit) {
+                    document.getElementById('pemasok-form')?.reset();
+                    const idEl = document.getElementById('pemasok-id');
+                    if (idEl) idEl.value = '';
+                    document.getElementById('btn-cancel-pemasok')?.classList.add('hidden');
+                    if (titleEl) titleEl.textContent = 'Tambah Pemasok';
+                } else {
+                    if (titleEl) titleEl.textContent = 'Ubah Pemasok';
+                }
+
+                card.classList.add('mobile-pemasok-open');
+                backdrop?.classList.remove('hidden');
+                document.body.classList.add('overflow-hidden');
+                setTimeout(() => document.getElementById('pemasok-nama')?.focus(), 120);
+            };
+
+            window.closePemasokModal = function(resetForm = false) {
+                const card = document.getElementById('pemasok-form-card');
+                const backdrop = document.getElementById('mobile-pemasok-backdrop');
+                const titleEl = document.getElementById('pemasok-form-title');
+                card?.classList.remove('mobile-pemasok-open');
+                backdrop?.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+                if (titleEl) titleEl.textContent = 'Data Pemasok';
+
+                if (resetForm) {
+                    document.getElementById('pemasok-form')?.reset();
+                    const idEl = document.getElementById('pemasok-id');
+                    if (idEl) idEl.value = '';
+                    document.getElementById('btn-cancel-pemasok')?.classList.add('hidden');
+                }
+            };
+
             function syncMobileNav() {
                 const headerLabel = document.getElementById('mobile-active-tab-label');
                 tabMap.forEach(({ desktopId, mobileId, label }) => {
@@ -1134,7 +1198,10 @@
                 });
 
                 window.addEventListener('resize', () => {
-                    if (window.innerWidth >= 768) window.closeMobileCart();
+                    if (window.innerWidth >= 768) {
+                        window.closeMobileCart();
+                        window.closePemasokModal(false);
+                    }
                 });
 
                 syncMobileNav();

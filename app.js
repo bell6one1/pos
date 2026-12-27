@@ -1403,6 +1403,7 @@ pemasokForm?.addEventListener('submit', async (e) => {
         pemasokForm.reset();
         if (document.getElementById('pemasok-id')) document.getElementById('pemasok-id').value = "";
         document.getElementById('btn-cancel-pemasok')?.classList.add('hidden');
+        window.closePemasokModal?.(false);
     } catch (err) {
         alert("Gagal menyimpan Pemasok."); console.error(err);
     } finally {
@@ -1417,6 +1418,9 @@ window.editPemasok = (id) => {
     if (document.getElementById('pemasok-kontak')) document.getElementById('pemasok-kontak').value = p.kontak || "";
     if (document.getElementById('pemasok-info')) document.getElementById('pemasok-info').value = p.info || "";
     document.getElementById('btn-cancel-pemasok')?.classList.remove('hidden');
+    if (window.innerWidth < 768) {
+        window.openPemasokModal?.(true);
+    }
 };
 window.hapusPemasok = async (id) => {
     if (!navigator.onLine) return alert("Butuh internet.");
@@ -1427,6 +1431,7 @@ document.getElementById('btn-cancel-pemasok')?.addEventListener('click', () => {
     pemasokForm?.reset();
     if (document.getElementById('pemasok-id')) document.getElementById('pemasok-id').value = "";
     document.getElementById('btn-cancel-pemasok')?.classList.add('hidden');
+    window.closePemasokModal?.(false);
 });
 
 document.getElementById('btn-connect-printer')?.addEventListener('click', async () => {
